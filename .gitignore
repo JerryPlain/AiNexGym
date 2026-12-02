@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+
+# Training outputs and recordings
+logs/
+runs/
+outputs/
+*.mp4
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
