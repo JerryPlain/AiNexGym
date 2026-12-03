@@ -49,14 +49,20 @@ def test_checkpoint_matches_the_network():
     assert ckpt["iter"] == 1900
 
 
+def _genesis():
+    gs = pytest.importorskip("genesis")
+    if not getattr(gs, "_initialized", False):
+        gs.init(backend=gs.cpu, logging_level="warning")
+    return gs
+
+
 @pytest.mark.slow
 def test_policy_walks_without_falling():
-    gs = pytest.importorskip("genesis")
+    _genesis()
     pytest.importorskip("rsl_rl")
     from ainexgym.env import AinexEnv
     from ainexgym.policy import fixed_command, load_policy
 
-    gs.init(backend=gs.cpu, logging_level="warning")
     env_cfg, obs_cfg, reward_cfg, _ = task_configs()
     env = AinexEnv(2, env_cfg, obs_cfg, reward_cfg, fixed_command(0.15), device="cpu")
     policy = load_policy(env, CHECKPOINT, "cpu")
@@ -66,3 +72,30 @@ def test_policy_walks_without_falling():
         assert not dones.any()
     assert obs.shape == (2, obs_cfg["num_obs"])
     assert env.base_lin_vel[:, 0].mean() > 0.05
+
+
+@pytest.mark.slow
+def test_reset_is_per_robot():
+    """Problem 9: resetting one robot leaves the others' buffers alone and starts its own history clean
+    (v2); v1 zeroes the previous-step buffers of every robot (kept for reproducibility)."""
+    _genesis()
+    from ainexgym.env import AinexEnv
+
+    for variant in ("v2", "v1"):
+        env = AinexEnv(3, *task_configs(variant), device="cpu")
+        env.reset()
+        torch.manual_seed(0)
+        for _ in range(20):
+            env.step(0.1 * torch.randn(3, 12))
+        others = env.last_base_lin_vel[1:].clone()
+        assert others.abs().sum() > 0
+        env.reset_idx(torch.tensor([0]))
+        if variant == "v1":
+            assert env.last_base_lin_vel.abs().sum() == 0
+            continue
+        assert torch.equal(env.last_base_lin_vel[1:], others)
+        assert env.last_base_lin_vel[0].abs().sum() == 0
+        obs, *_ = env.step(torch.zeros(3, 12))
+        frames = obs.reshape(3, env.frame_stack, -1)
+        assert torch.equal(frames[0], frames[0, -1:].expand_as(frames[0]))     # no frames of the old episode
+        assert not torch.equal(frames[1], frames[1, -1:].expand_as(frames[1]))
