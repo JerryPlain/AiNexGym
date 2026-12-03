@@ -149,7 +149,7 @@ m g = 2.35\ \text{kg} \times 9.81\ \text{m/s}^2 = 23\ \text{N}.\]</div>
 <p class="evidence"><i>Evidence.</i> Knee position relative to the straight line from hip to ankle, positive in front (as in a human knee): v1 &minus;42 mm, v2 +41 mm.</p>
 <h3 id="b-actuator-a-joint-is-a-spring-not-a-switch"><span class="dim">B</span>Actuator<span class="sub">a joint is a spring, not a switch</span></h3>
 <p><b>3.</b> Both versions drive each leg joint with a PD law limited by the motor torque:</p>
-<div class="eq">\[\tau = \operatorname{clip}\!\big(k_p (q^* - q) - k_d\, \dot q,\ -\tau_\text{max},\ \tau_\text{max}\big).\]</div>
+<div class="eq">\[\tau = \mathrm{clip}\!\big(k_p (q^* - q) - k_d\, \dot q,\ -\tau_\text{max},\ \tau_\text{max}\big).\]</div>
 <p>The law behaves as a spring and a damper only while neither term alone reaches the torque limit, that is for errors below \(\tau_\text{max} / k_p\) and joint speeds below \(\tau_\text{max} / k_d\):</p>
 <table><thead><tr><th></th><th>\(k_p\) (N&middot;m/rad)</th><th>\(k_d\) (N&middot;m&middot;s/rad)</th><th>\(\tau_\text{max}\) (N&middot;m)</th><th>spring linear up to \(\tau_\text{max}/k_p\)</th><th>damper linear up to \(\tau_\text{max}/k_d\)</th><th>torque at its limit</th></tr></thead><tbody>
 <tr><td>v1</td><td>300</td><td>20</td><td>6</td><td>0.020 rad = 1.1&deg;</td><td>0.3 rad/s</td><td>57 % of the time</td></tr>
@@ -170,7 +170,7 @@ r_\omega^\text{v1} = \exp\!\Big(-30\, \frac{(\omega^* - \omega)^2}{|\omega^*| + 
 \qquad
 r_\omega^\text{v2} = \exp\!\big(-(\omega^* - \omega)^2 / \sigma_\omega^2\big),\ \ \sigma_\omega = 0.5\ \text{rad/s}.\]</div>
 <p>They halve at an error of \(\sigma\sqrt{\ln 2}\), 8.3 cm/s and 0.42 rad/s. At v1's spin, \(r_\omega^\text{v2} = e^{-0.36^2/0.25} = 0.60\), with a clear slope towards \(\omega = 0\).</p>
-<p><b>6. Default stance.</b> The policy outputs offsets around the default pose, \(q^* = q_0 + s\, \operatorname{clip}(a, -c, c)\). v1 used straight legs, \(q_0 = 0\), which puts the torso at 23.3 cm, but its height reward</p>
+<p><b>6. Default stance.</b> The policy outputs offsets around the default pose, \(q^* = q_0 + s\, \mathrm{clip}(a, -c, c)\). v1 used straight legs, \(q_0 = 0\), which puts the torso at 23.3 cm, but its height reward</p>
 <div class="eq">\[r_h = \exp\big(-100\, |h - h^*|\big), \qquad h^* = 0.20\ \text{m},\]</div>
 <p>is only \(e^{-3.3} = 0.04\) there. Earning it means crouching 3.3 cm away from \(q_0\), which the gait-reference and posture terms (both measured from \(q_0\)) penalise: two terms disagree at every step. v2 makes the crouch the default: a bent, flat-foot stance</p>
 <div class="eq">\[q_0:\quad \theta_\text{hip pitch} = -\kappa/2,\quad \theta_\text{knee} = \kappa,\quad \theta_\text{ankle pitch} = \kappa/2,
@@ -196,7 +196,7 @@ r_\omega^\text{v2} = \exp\!\big(-(\omega^* - \omega)^2 / \sigma_\omega^2\big),\ 
 <p>The yaw-rate input of the network was the constant 0 during all of training, so its weights never learned what the input means. Asked for \(\omega^* = -0.4,\ 0,\ +0.4\) rad/s, v1 turns at \(+0.40,\ +0.36,\ +0.38\) rad/s. (Its top speed of 0.3 m/s is also above the real robot's, about 0.21 m/s.) v2 draws</p>
 <div class="eq">\[v_x \sim \mathcal U[-0.1,\ 0.25], \qquad v_y \sim \mathcal U[-0.05,\ 0.05], \qquad \omega^* \sim \mathcal U[-0.5,\ 0.5],\]</div>
 <p>sets linear commands under 3 cm/s to zero, gives 10 % of the robots a stand command, and puts half of them in heading mode, where a target heading \(\psi^* \sim \mathcal U[-\pi, \pi]\) becomes a yaw-rate command at every step:</p>
-<div class="eq">\[\omega^*_t = \operatorname{clip}\!\big(0.5\ \operatorname{wrap}(\psi^* - \psi_t),\ -0.5,\ 0.5\big).\]</div>
+<div class="eq">\[\omega^*_t = \mathrm{clip}\!\big(0.5\ \mathrm{wrap}(\psi^* - \psi_t),\ -0.5,\ 0.5\big).\]</div>
 <p>This is the loop that keeps the robot straight at test time (both policies get it in the comparison), so v2 is trained in the closed loop it runs in.</p>
 <p class="evidence"><i>Evidence.</i> Turn tracking (measured over commanded yaw rate, at &plusmn;0.4 rad/s): &minus;3 % &rarr; 76 %. Heading error after 20 s of walking straight: 122.5&deg; &rarr; 2.1&deg;. v2 without heading control (5): turn tracking 0 %, heading error 14.6&deg; &plusmn; 6.3&deg;.</p>
 <h3 id="e-robustness-train-on-every-robot-and-floor-it-may-meet"><span class="dim">E</span>Robustness<span class="sub">train on every robot and floor it may meet</span></h3>
@@ -218,8 +218,8 @@ r_\omega^\text{v2} = \exp\!\big(-(\omega^* - \omega)^2 / \sigma_\omega^2\big),\ 
 \quad \xrightarrow{\ \mathbf v_{t-1} = 0\ } \quad
 \exp\big(-3 \lVert \mathbf v_t \rVert\big),\]</div>
 <p>a penalty on walking speed instead of on acceleration. The air-time reward lost its foot-contact history in the same way, and the 5-frame observation history of a robot that reset kept four frames from its previous episode, often a fall. v2 clears these buffers for the robots that reset only, and fills their history with the first frame of the new episode.</p>
-<p><b>10. Exploration and the action clip.</b> PPO explores by sampling \(a \sim \mathcal N(\mu, \sigma^2)\), and the robot executes \(\operatorname{clip}(a, -c, c)\). v1 started at \(\sigma = 1 = c\) and was trained in two resumed runs; its released checkpoint has \(\bar\sigma = 5.9\) (mean over the 12 joints). With \(\sigma \gg c\) the executed action hardly depends on \(\mu\). Its sensitivity is the probability of landing inside the clip, which at \(\mu = 0\) is</p>
-<div class="eq">\[\frac{\partial\, \mathbb E\big[\operatorname{clip}(a, -c, c)\big]}{\partial \mu} = P\big(|a| &lt; c\big)
+<p><b>10. Exploration and the action clip.</b> PPO explores by sampling \(a \sim \mathcal N(\mu, \sigma^2)\), and the robot executes \(\mathrm{clip}(a, -c, c)\). v1 started at \(\sigma = 1 = c\) and was trained in two resumed runs; its released checkpoint has \(\bar\sigma = 5.9\) (mean over the 12 joints). With \(\sigma \gg c\) the executed action hardly depends on \(\mu\). Its sensitivity is the probability of landing inside the clip, which at \(\mu = 0\) is</p>
+<div class="eq">\[\frac{\partial\, \mathbb E\big[\mathrm{clip}(a, -c, c)\big]}{\partial \mu} = P\big(|a| &lt; c\big)
 = 2\,\Phi\!\Big(\frac{c}{\sigma}\Big) - 1 = 2\,\Phi\!\Big(\frac{1}{5.9}\Big) - 1 \approx 0.14,\]</div>
 <p>with \(\Phi\) the standard normal CDF: 86 % of exploratory actions hit the clip, which makes exploration bang-bang. Outputs beyond the clip change nothing, so nothing holds \(\mu\) inside it either: 89 % of v1's deterministic outputs lie beyond the clip. v2 bounds the actions explicitly,</p>
 <div class="eq">\[r_\text{action limit} = -\sum_j \max\big(|a_j| - c,\ 0\big)^2, \qquad c = 4,\]</div>

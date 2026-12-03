@@ -168,7 +168,7 @@ knee): v1 &minus;42 mm, v2 +41 mm.
 **3.** Both versions drive each leg joint with a PD law limited by the motor torque:
 
 ```math
-\tau = \operatorname{clip}\!\big(k_p (q^* - q) - k_d\, \dot q,\ -\tau_\text{max},\ \tau_\text{max}\big).
+\tau = \mathrm{clip}\!\big(k_p (q^* - q) - k_d\, \dot q,\ -\tau_\text{max},\ \tau_\text{max}\big).
 ```
 
 The law behaves as a spring and a damper only while neither term alone reaches the torque limit, that is for
@@ -226,7 +226,7 @@ They halve at an error of $`\sigma\sqrt{\ln 2}`$, 8.3 cm/s and 0.42 rad/s. At v1
 $`r_\omega^\text{v2} = e^{-0.36^2/0.25} = 0.60`$, with a clear slope towards $`\omega = 0`$.
 
 **6. Default stance.** The policy outputs offsets around the default pose,
-$`q^* = q_0 + s\, \operatorname{clip}(a, -c, c)`$. v1 used straight legs, $`q_0 = 0`$, which puts the torso at 23.3 cm,
+$`q^* = q_0 + s\, \mathrm{clip}(a, -c, c)`$. v1 used straight legs, $`q_0 = 0`$, which puts the torso at 23.3 cm,
 but its height reward
 
 ```math
@@ -304,7 +304,7 @@ sets linear commands under 3 cm/s to zero, gives 10 % of the robots a stand comm
 heading mode, where a target heading $`\psi^* \sim \mathcal U[-\pi, \pi]`$ becomes a yaw-rate command at every step:
 
 ```math
-\omega^*_t = \operatorname{clip}\!\big(0.5\ \operatorname{wrap}(\psi^* - \psi_t),\ -0.5,\ 0.5\big).
+\omega^*_t = \mathrm{clip}\!\big(0.5\ \mathrm{wrap}(\psi^* - \psi_t),\ -0.5,\ 0.5\big).
 ```
 
 This is the loop that keeps the robot straight at test time (both policies get it in the comparison), so v2 is
@@ -358,13 +358,13 @@ often a fall. v2 clears these buffers for the robots that reset only, and fills 
 frame of the new episode.
 
 **10. Exploration and the action clip.** PPO explores by sampling $`a \sim \mathcal N(\mu, \sigma^2)`$, and the
-robot executes $`\operatorname{clip}(a, -c, c)`$. v1 started at $`\sigma = 1 = c`$ and was trained in two resumed
+robot executes $`\mathrm{clip}(a, -c, c)`$. v1 started at $`\sigma = 1 = c`$ and was trained in two resumed
 runs; its released checkpoint has $`\bar\sigma = 5.9`$ (mean over the 12 joints). With $`\sigma \gg c`$ the executed
 action hardly depends on $`\mu`$. Its sensitivity is the probability of landing inside the clip, which at
 $`\mu = 0`$ is
 
 ```math
-\frac{\partial\, \mathbb E\big[\operatorname{clip}(a, -c, c)\big]}{\partial \mu} = P\big(|a| < c\big)
+\frac{\partial\, \mathbb E\big[\mathrm{clip}(a, -c, c)\big]}{\partial \mu} = P\big(|a| < c\big)
 = 2\,\Phi\!\Big(\frac{c}{\sigma}\Big) - 1 = 2\,\Phi\!\Big(\frac{1}{5.9}\Big) - 1 \approx 0.14,
 ```
 
