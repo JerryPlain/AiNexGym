@@ -7,9 +7,10 @@ Three changes, nothing else:
    and the thigh and never touch the outside world, but their convex hulls overlap the hip-pitch
    link at the zero pose. The simulator then pushes the parts apart with thousands of newtons
    (4872 N on the right hip, 1963 N on the left, for a 23 N robot) at every step.
-2. **Box feet.** The foot collision mesh is replaced by a thin box under the sole plate (the
-   footprint of the lowest 4 mm of the mesh, 8 mm thick), a flat contact surface instead of a
-   convexified mesh. A box around the whole foot would reach up into the shank and collide with it.
+2. **Foot box fitted to the sole.** The foot collision box (v1: 12 x 8 x 0.4 cm, placed by hand)
+   is replaced by one fitted to the sole plate of the foot mesh: the footprint of its lowest 4 mm,
+   8 mm thick (13.5 x 7.6 x 0.8 cm). A box around the whole foot would reach up into the shank and
+   collide with it.
 3. **Anatomical joint limits for the legs.** Upstream every joint may turn +-2.09 rad, the full
    travel of the servo horn, so the simulated knee can bend backwards. v2 keeps each leg joint in a
    human-like range (knees bend one way only). Left and right legs have mirrored joint axes, hence
