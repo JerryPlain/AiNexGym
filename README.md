@@ -83,13 +83,15 @@ third of its energy per metre. Two numbers get worse: v2 tracks the commanded sp
 
 Each ablation is v2 retrained with one group of fixes switched back to v1 (three seeds each, same tests).
 
-| variant | heading error (deg) &darr; | speed error (%) &darr; | turn tracking (%) &uarr; | falls (%) &darr; | knee ahead (mm) &uarr; | torque at limit (%) &darr; | cost of transport &darr; |
+| variant | heading error<br>(deg) &darr; | speed error<br>(%) &darr; | turn tracking<br>(%) &uarr; | falls<br>(%) &darr; | knee ahead<br>(mm) &uarr; | torque at<br>limit (%) &darr; | cost of<br>transport &darr; |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **v2** (all fixes) | 2.1 &plusmn; 1.4 | 13.5 &plusmn; 0.8 | 76 &plusmn; 3 | 0 | +41 | 10 &plusmn; 1 | 5.8 &plusmn; 0.4 |
-| without the physics fixes (1-3) | 1.6 &plusmn; 0.3 | 33.8 &plusmn; 6.8 | 40 &plusmn; 3 | 14 &plusmn; 4 | +41 | 60 &plusmn; 1 | 17.0 &plusmn; 1.3 |
-| without the reward / command fixes (4-7) | 65.2 &plusmn; 53.1 | 37.2 &plusmn; 4.9 (1 of 3 fell) | 3 &plusmn; 9 | 4 &plusmn; 1 | +25 &plusmn; 8 | 39 &plusmn; 4 | 8.1 &plusmn; 0.4 |
-| without heading control (5) | 14.6 &plusmn; 6.3 | 9.1 &plusmn; 0.7 | 0 | 0 &plusmn; 1 | +41 | 10 &plusmn; 1 | 5.6 &plusmn; 0.2 |
-| without domain randomisation (8) | 1.6 &plusmn; 0.8 | 10.7 &plusmn; 1.5 | 85 &plusmn; 5 | 13 &plusmn; 5 | +41 | 13 | 6.3 &plusmn; 0.2 |
+| **v2** (all fixes) | 2.1&nbsp;&plusmn;&nbsp;1.4 | 13.5&nbsp;&plusmn;&nbsp;0.8 | 76&nbsp;&plusmn;&nbsp;3 | 0 | +41 | 10&nbsp;&plusmn;&nbsp;1 | 5.8&nbsp;&plusmn;&nbsp;0.4 |
+| &minus; physics fixes (1-3) | 1.6&nbsp;&plusmn;&nbsp;0.3 | 33.8&nbsp;&plusmn;&nbsp;6.8 | 40&nbsp;&plusmn;&nbsp;3 | 14&nbsp;&plusmn;&nbsp;4 | +41 | 60&nbsp;&plusmn;&nbsp;1 | 17.0&nbsp;&plusmn;&nbsp;1.3 |
+| &minus; reward / command fixes (4-7) | 65.2&nbsp;&plusmn;&nbsp;53.1 | 37.2&nbsp;&plusmn;&nbsp;4.9<sup>*</sup> | 3&nbsp;&plusmn;&nbsp;9 | 4&nbsp;&plusmn;&nbsp;1 | +25&nbsp;&plusmn;&nbsp;8 | 39&nbsp;&plusmn;&nbsp;4 | 8.1&nbsp;&plusmn;&nbsp;0.4 |
+| &minus; heading control (5) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0&nbsp;&plusmn;&nbsp;1 | +41 | 10&nbsp;&plusmn;&nbsp;1 | 5.6&nbsp;&plusmn;&nbsp;0.2 |
+| &minus; randomisation (8) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 13&nbsp;&plusmn;&nbsp;5 | +41 | 13 | 6.3&nbsp;&plusmn;&nbsp;0.2 |
+
+<sub><sup>*</sup> one of the three seeds fell during the speed test and is left out of this mean.</sub>
 
 <p align="center"><img src="docs/assets/compare_ablation.png" width="100%" alt="Ablation scorecard, paths and fall rates"></p>
 
@@ -129,10 +131,11 @@ domain randomisation (8) is what makes the walk survive a push.
 
 ```bash
 git clone https://github.com/JerryPlain/AiNexGym.git && cd AiNexGym
-conda create -n ainexgym python=3.10 -y && conda activate ainexgym    # or any Python 3.10 - 3.12 venv
-pip install torch                                                       # CUDA build for training, CPU is enough to play
+conda create -n ainexgym python=3.10 -y          # or any Python 3.10 - 3.12 venv
+conda activate ainexgym
+pip install torch                                 # CUDA build to train, CPU is enough to play
 pip install -e ".[viz,dev]"
-pytest                                                                  # about a minute
+pytest                                            # about a minute
 ```
 
 `pip` installs Genesis at the exact commit the policies were trained with, and rsl-rl 1.0.2.
@@ -201,7 +204,7 @@ describe it; `--variant v1` reproduces its simulator exactly.
 ```
 AiNexGym/
 ├── src/ainexgym/
-│   ├── env.py              # AinexEnv: the Genesis scene, observations, randomisation, terminations
+│   ├── env.py              # AinexEnv: scene, observations, randomisation
 │   ├── rewards.py          # reward terms (v1 and v2 designs)
 │   ├── config.py           # v1, v2 and the ablations, PPO settings
 │   ├── policy.py           # load a checkpoint as an inference policy
