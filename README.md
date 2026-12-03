@@ -11,9 +11,11 @@
 [![Demo](https://img.shields.io/badge/demo-interactive%20page-66ccee)](https://jerryplain.github.io/AiNexGym/)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 
-<img src="docs/assets/hero.gif" width="100%" alt="Sixteen AiNex humanoids walking with the v2 policy in one Genesis scene">
+<a href="https://jerryplain.github.io/AiNexGym/"><img src="docs/assets/trailer.gif" width="100%" alt="AiNexGym trailer: 100 robots in Genesis, then one robot walking, turning, recovering from a push and standing"></a>
 
-<sub>Sixteen AiNex robots running the v2 policy in one Genesis scene, each with its own forward-speed command.</sub>
+<sub>100 robots run the v2 policy in one Genesis scene; the camera flies down to one of them as it walks, turns,
+takes a sideways push (slow motion) and stops. <a href="https://jerryplain.github.io/AiNexGym/">Full-resolution
+video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; [v1 against v2](#main-experiment-v1-against-v2) &nbsp;·&nbsp; [Ablations](#ablation-study-what-each-fix-is-worth) &nbsp;·&nbsp; [What changed](#what-changed-from-v1-to-v2) &nbsp;·&nbsp; [Installation](#installation)
 
@@ -165,6 +167,7 @@ python scripts/render_demos.py --variant v2 --checkpoint checkpoints/ainex_walk_
     --v1-checkpoint checkpoints/ainex_walk/model_1900.pt --out docs/demo/clips
 python scripts/build_demo_data.py docs/data/compare.json --out docs/demo/data.json
 python scripts/render_hero.py --variant v2 --out docs/assets/hero.gif
+python scripts/render_trailer.py --device cuda:0 --out docs/assets/trailer     # GPU: shadows
 ```
 
 Every figure is a PDF (vector) plus a PNG, typeset in Computer Modern for LaTeX papers.

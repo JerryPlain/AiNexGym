@@ -63,6 +63,8 @@ class AinexEnv(RewardTerms):
     robot, all robots on one spot by default), never the simulation."""
 
     show_world_frame = True                    # draw the world axes (viewer / cameras)
+    vis_style: dict = {}                       # extra gs.options.VisOptions fields (rendering only)
+    floor_style: dict = {}                     # extra arguments of the ground plane entity (e.g. surface)
 
     def __init__(self, num_envs, env_cfg, obs_cfg, reward_cfg, command_cfg, show_viewer=False, device=None,
                  render_envs=(0,), env_spacing=(0.0, 0.0)):
@@ -108,7 +110,7 @@ class AinexEnv(RewardTerms):
                 camera_fov=40,
             ),
             vis_options=gs.options.VisOptions(rendered_envs_idx=list(render_envs),
-                                              show_world_frame=self.show_world_frame),
+                                              show_world_frame=self.show_world_frame, **self.vis_style),
             rigid_options=gs.options.RigidOptions(
                 dt=sim_dt,
                 constraint_solver=gs.constraint_solver.Newton,
@@ -117,7 +119,7 @@ class AinexEnv(RewardTerms):
             ),
             show_viewer=show_viewer,
         )
-        self.plane = self.scene.add_entity(gs.morphs.Plane())
+        self.plane = self.scene.add_entity(gs.morphs.Plane(), **self.floor_style)
         self.base_init_pos = torch.tensor(self.env_cfg["base_init_pos"], device=self.device)
         self.base_init_quat = torch.tensor(self.env_cfg["base_init_quat"], device=self.device)
         self.inv_base_init_quat = inv_quat(self.base_init_quat)

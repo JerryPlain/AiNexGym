@@ -15,6 +15,7 @@ runs/
 outputs/
 *.mp4
 !docs/demo/clips/*.mp4
+!docs/assets/trailer.mp4
 
 # Editors / OS
 .vscode/

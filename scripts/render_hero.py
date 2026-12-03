@@ -63,8 +63,7 @@ def main() -> None:
     stride = max(1, round(1.0 / (args.fps * env.dt)))
     n_rec = int(args.seconds / env.dt)
     frames = []
-    off = np.asarray(env.scene.envs_offset, float)[:, :2]
-    centre = (off - off.min(axis=0)).mean(axis=0)       # the renderer lays the grid out from the origin
+    centre = env.drawn_offsets().mean(axis=0)           # centre of the drawn robot grid
     start = env.base_pos.cpu().numpy()[:, :2].mean(axis=0)
     radius = 1.5 * args.spacing * args.grid + 0.3
     for k in range(int(args.warmup / env.dt) + n_rec):
