@@ -48,11 +48,11 @@ class RewardTerms:
 
     # ---- gait ------------------------------------------------------------------------------
     def _reward_joint_pos(self):
-        """Hip-pitch and knee angles close to the gait-phase reference trajectory."""
+        """Hip-pitch and knee (v2: and ankle-pitch) angles close to the gait-phase reference."""
         joint_pos = self.dof_pos.clone()
         pos_target = self.ref_dof_pos.clone()
         diff = joint_pos - self.default_dof_pos - pos_target
-        diff = diff[:, [2, 3, 8, 9]]
+        diff = diff[:, [2, 3, 4, 8, 9, 10] if self.design_v2 else [2, 3, 8, 9]]
         return torch.exp(-2 * torch.norm(diff, dim=1)) - 0.2 * torch.norm(diff, dim=1).clamp(0, 0.5)
 
     def _reward_feet_contact_number(self):
@@ -114,14 +114,22 @@ class RewardTerms:
 
     # ---- command tracking ------------------------------------------------------------------
     def _reward_tracking_lin_vel(self):
-        """Planar velocity close to the command, error relative to the command magnitude."""
+        """Planar velocity close to the command. v1: error relative to the command magnitude with a
+        very sharp kernel; v2: Gaussian kernel ``exp(-|e|^2 / sigma^2)``."""
+        if self.design_v2:
+            err = torch.sum(torch.square(self.commands[:, :2] - self.base_lin_vel[:, :2]), dim=1)
+            return torch.exp(-err / self.reward_cfg["sigma_lin_vel"] ** 2)
         vel_bias = torch.zeros_like(self.commands[:, :2])
         lin_vel_error = torch.sum(torch.square(self.commands[:, :2] + vel_bias - self.base_lin_vel[:, :2]), dim=1) \
             / (torch.norm(self.commands[:, :2], dim=1) + 0.05)
         return torch.exp(-lin_vel_error * self.reward_cfg["tracking_sigma"])
 
     def _reward_tracking_ang_vel(self):
-        """Yaw rate close to the command."""
+        """Yaw rate close to the command. v1: ``exp(-1500 w^2)`` for a zero command (no learning
+        signal beyond ~2 deg/s); v2: Gaussian kernel with ``sigma_ang_vel``."""
+        if self.design_v2:
+            err = torch.square(self.commands[:, 2] - self.base_ang_vel[:, 2])
+            return torch.exp(-err / self.reward_cfg["sigma_ang_vel"] ** 2)
         ang_bias = torch.zeros_like(self.commands[:, 2])
         ang_vel_error = torch.square(self.commands[:, 2] + ang_bias - self.base_ang_vel[:, 2]) \
             / (torch.abs(self.commands[:, 2]) + 0.02)
@@ -223,3 +231,15 @@ class RewardTerms:
         """Torque in excess of ``soft_torque_limit`` x the joint limit."""
         return torch.sum(((torch.abs(self.dofs_force) - self.dofs_force_limits * self.reward_cfg["soft_torque_limit"])
                           / self.dofs_force_limits).clip(min=0.0), dim=1)
+
+    # ---- v2 ----------------------------------------------------------------------------------
+    def _reward_dof_pos_limits(self):
+        """Joint angles beyond 90 % of their range (soft limits)."""
+        lo, hi = self.dof_soft_limits
+        return torch.sum((lo - self.dof_pos).clip(min=0.0) + (self.dof_pos - hi).clip(min=0.0), dim=1)
+
+    def _reward_action_limit(self):
+        """Squared policy output beyond the action clip: outputs past the clip change nothing, so
+        without this term they (and the exploration noise) drift away."""
+        excess = (self.raw_actions.abs() - self.env_cfg["clip_actions"]).clip(min=0.0)
+        return torch.sum(torch.square(excess), dim=1)

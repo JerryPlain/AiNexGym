@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AiNexGym · interactive demo</title>
+<style>
+  :root { --bg:#0b0f17; --panel:#121826; --line:#243047; --ink:#e8ecf3; --muted:#94a0b4; --accent:#66ccee;
+          --gold:#ffc45c; --red:#ee6677; --green:#55c48a; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:radial-gradient(1200px 600px at 70% -10%, #1a2540 0%, var(--bg) 60%); color:var(--ink);
+         font:15px/1.55 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
+  header h1 { font-size: 44px; margin: 8px 0 4px; letter-spacing: -0.5px; }
+  header p { color: var(--muted); margin: 0 0 14px; max-width: 760px; }
+  .pill { display:inline-block; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted);
+          font-size:13px; margin-right:6px; text-decoration:none; }
+  section { margin-top: 44px; }
+  h2 { font-size: 22px; margin: 0 0 4px; } h2 + p { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; }
+  .drive { display:grid; grid-template-columns: 1fr 230px; gap:16px; align-items:start; }
+  video { width:100%; border-radius:12px; display:block; background:#000; }
+  .pad { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
+  .btn { background:#1a2235; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:12px 6px;
+         cursor:pointer; font-size:14px; text-align:center; transition: all .15s; user-select:none; }
+  .btn:hover { border-color: var(--accent); }
+  .btn.on { background: linear-gradient(180deg, #1f3a52, #16283b); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .btn kbd { display:block; font:11px ui-monospace, monospace; color:var(--muted); margin-top:3px; }
+  .btn.wide { grid-column: span 3; }
+  .hint { color: var(--muted); font-size:13px; margin-top:12px; }
+  .readout { margin-top:12px; font: 13px ui-monospace, monospace; color: var(--muted); }
+  .readout b { color: var(--ink); font-weight: 600; }
+  .vs { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  canvas { width:100%; border-radius:12px; background:#0e1420; display:block; }
+  input[type=range] { width:100%; accent-color: var(--accent); }
+  .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:8px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
+  .heat { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  .grid { display:grid; gap:3px; }
+  .cell { aspect-ratio: 1.6; border-radius:6px; display:flex; align-items:center; justify-content:center;
+          font: 12px ui-monospace, monospace; color:#0b0f17; position:relative; }
+  .axis { color: var(--muted); font-size: 12px; text-align:center; }
+  .fixes { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap:12px; }
+  .fix { background: var(--panel); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .fix .n { color: var(--gold); font: 600 12px ui-monospace, monospace; }
+  .fix h3 { margin: 4px 0 6px; font-size: 15px; } .fix p { margin:0; color: var(--muted); font-size: 13px; }
+  .tag { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--line); color: var(--muted); }
+  @media (max-width: 760px) { .drive, .vs, .heat { grid-template-columns: 1fr; } header h1 { font-size: 34px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="pill" href="https://github.com/JerryPlain/AiNexGym">GitHub</a>
+    <span class="pill">Genesis</span><span class="pill">PPO</span><span class="pill">AiNex · 24 joints · 40 cm</span>
+    <h1>AiNexGym</h1>
+    <p>A small humanoid that learned to walk in simulation, with thousands of copies practising at once.
+       Pick a behaviour, compare the first and the fixed version, and see how hard you can push it.</p>
+  </header>
+
+  <section>
+    <h2>Drive the robot</h2>
+    <p>Every clip is the trained v2 policy in the simulator. Use the pad or your keyboard.</p>
+    <div class="drive">
+      <div class="card"><video id="drive" autoplay muted loop playsinline></video></div>
+      <div class="card">
+        <div class="pad">
+          <div></div><div class="btn" data-mode="walk">▲ Walk<kbd>W</kbd></div><div></div>
+          <div class="btn" data-mode="turn_left">↺ Left<kbd>A</kbd></div>
+          <div class="btn" data-mode="stand">■ Stand<kbd>S</kbd></div>
+          <div class="btn" data-mode="turn_right">↻ Right<kbd>D</kbd></div>
+          <div class="btn wide" data-mode="push">⇢ Push it<kbd>P</kbd></div>
+        </div>
+        <div class="readout" id="readout"></div>
+        <div class="hint">Clips render the policy with fixed commands; the code runs live with
+          <code>scripts/teleop.py</code>.</div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>v1 → v2: asked to walk straight</h2>
+    <p>Same request, same simulator. The paths below are recorded from the evaluation; drag to scrub.</p>
+    <div class="card"><video id="vs" autoplay muted loop playsinline src="demo/clips/v1_vs_v2.mp4"></video></div>
+    <div class="card" style="margin-top:16px">
+      <canvas id="paths" width="1000" height="420"></canvas>
+      <input id="scrub" type="range" min="0" max="1000" value="1000">
+      <div class="legend"><span><span class="dot" style="background:var(--red)"></span>v1</span>
+        <span><span class="dot" style="background:var(--accent)"></span>v2</span>
+        <span id="pathinfo"></span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Push and slip test</h2>
+    <p>Fall rate of 16 robots per cell, pushed twice in random directions while walking. Lower is better.</p>
+    <div class="heat" id="heat"></div>
+  </section>
+
+  <section>
+    <h2>What changed from v1 to v2</h2>
+    <p>Ten problems found in v1, grouped by where they live.</p>
+    <div class="fixes" id="fixes"></div>
+  </section>
+</div>
+<script>
+const MODES = {
+  walk: ["Walk", "0.15 m/s forward, heading held"], stand: ["Stand", "zero command"],
+  turn_left: ["Turn left", "0.1 m/s, +0.4 rad/s"], turn_right: ["Turn right", "0.1 m/s, -0.4 rad/s"],
+  push: ["Push recovery", "pushed sideways at 2 s and 4 s"],
+};
+const KEYS = { w: "walk", s: "stand", a: "turn_left", d: "turn_right", p: "push" };
+const video = document.getElementById("drive");
+function select(mode) {
+  document.querySelectorAll(".btn").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  video.src = `demo/clips/${mode}.mp4`; video.play();
+  document.getElementById("readout").innerHTML = `<b>${MODES[mode][0]}</b><br>${MODES[mode][1]}`;
+}
+document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => select(b.dataset.mode)));
+document.addEventListener("keydown", e => { const m = KEYS[e.key.toLowerCase()]; if (m) select(m); });
+select("walk");
+
+fetch("demo/data.json").then(r => r.json()).then(data => {
+  // paths
+  const cv = document.getElementById("paths"), ctx = cv.getContext("2d"), scrub = document.getElementById("scrub");
+  const P = data.paths, all = [...P.v1, ...P.v2];
+  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
+  const pad = 0.25, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
+  const s = Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0));
+  const tx = x => (cv.width - s * (x1 - x0)) / 2 + (x - x0) * s, ty = y => cv.height - ((cv.height - s * (y1 - y0)) / 2 + (y - y0) * s);
+  function draw() {
+    const f = scrub.value / 1000;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.strokeStyle = "#1c2638"; ctx.lineWidth = 1;
+    for (let g = Math.ceil(x0 * 2) / 2; g < x1; g += 0.5) { ctx.beginPath(); ctx.moveTo(tx(g), 0); ctx.lineTo(tx(g), cv.height); ctx.stroke(); }
+    for (let g = Math.ceil(y0 * 2) / 2; g < y1; g += 0.5) { ctx.beginPath(); ctx.moveTo(0, ty(g)); ctx.lineTo(cv.width, ty(g)); ctx.stroke(); }
+    for (const [name, color] of [["v1", "#ee6677"], ["v2", "#66ccee"]]) {
+      const p = P[name], n = Math.max(2, Math.round(f * p.length));
+      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
+      p.slice(0, n).forEach(([x, y], i) => i ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y))); ctx.stroke();
+      const [x, y] = p[n - 1]; ctx.fillStyle = "#ffc45c"; ctx.beginPath(); ctx.arc(tx(x), ty(y), 6, 0, 7); ctx.fill();
+    }
+    document.getElementById("pathinfo").textContent = `t = ${(f * data.path_seconds).toFixed(1)} s · grid 0.5 m`;
+  }
+  scrub.addEventListener("input", draw); draw();
+  let playing = true; cv.addEventListener("click", () => playing = !playing);
+  (function tick() { if (playing && +scrub.value < 1000) { scrub.value = +scrub.value + 4; draw(); } requestAnimationFrame(tick); })();
+  scrub.value = 0;
+
+  // heatmaps
+  const heat = document.getElementById("heat");
+  for (const name of ["v1", "v2"]) {
+    const r = data.robustness[name], card = document.createElement("div"); card.className = "card";
+    card.innerHTML = `<div style="margin-bottom:8px"><b>${name}</b> <span class="tag">mean fall rate ${(100 * r.mean).toFixed(0)} %</span></div>`;
+    const grid = document.createElement("div"); grid.className = "grid";
+    grid.style.gridTemplateColumns = `60px repeat(${r.pushes.length}, 1fr)`;
+    r.fall_rate.slice().reverse().forEach((row, ri) => {
+      const mu = r.frictions[r.frictions.length - 1 - ri];
+      grid.insertAdjacentHTML("beforeend", `<div class="axis" style="align-self:center">μ ${mu}</div>`);
+      row.forEach((v, j) => {
+        const c = `hsl(${(1 - v) * 130}, 70%, ${55 + 10 * (1 - v)}%)`;
+        grid.insertAdjacentHTML("beforeend", `<div class="cell" style="background:${c}" title="push ${r.pushes[j]} m/s, friction ${mu}: ${(100 * v).toFixed(0)} % fell">${(100 * v).toFixed(0)}</div>`);
+      });
+    });
+    grid.insertAdjacentHTML("beforeend", `<div></div>` + r.pushes.map(p => `<div class="axis">${p}</div>`).join(""));
+    card.appendChild(grid);
+    card.insertAdjacentHTML("beforeend", `<div class="axis" style="margin-top:6px">push (m/s) →</div>`);
+    heat.appendChild(card);
+  }
+
+  // fixes
+  const fx = document.getElementById("fixes");
+  data.fixes.forEach((f, i) => fx.insertAdjacentHTML("beforeend",
+    `<div class="fix"><div class="n">${String(i + 1).padStart(2, "0")} · ${f.group}</div><h3>${f.title}</h3><p>${f.text}</p></div>`));
+});
+</script>
+</body>
+</html>

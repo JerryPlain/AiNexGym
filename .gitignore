@@ -10,9 +10,11 @@ dist/
 
 # Training outputs and recordings
 logs/
+logs
 runs/
 outputs/
 *.mp4
+!docs/demo/clips/*.mp4
 
 # Editors / OS
 .vscode/
