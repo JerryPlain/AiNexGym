@@ -13,8 +13,8 @@
 
 <a href="https://jerryplain.github.io/AiNexGym/"><img src="docs/assets/trailer.gif" width="100%" alt="AiNexGym trailer: 100 robots in Genesis, then one robot walking, turning, recovering from a push and standing"></a>
 
-<sub>100 robots run the v2 policy in one Genesis scene; the camera flies down to one of them as it walks, turns,
-takes a sideways push (slow motion) and stops. <a href="https://jerryplain.github.io/AiNexGym/">Full-resolution
+<sub>100 robots run the v2 policy in one Genesis scene; the camera dives down to one of them as it walks, turns,
+takes a sideways push (2&times; slow motion) and stops. <a href="https://jerryplain.github.io/AiNexGym/">Full-resolution
 video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; [v1 against v2](#main-experiment-v1-against-v2) &nbsp;·&nbsp; [Ablations](#ablation-study-what-each-fix-is-worth) &nbsp;·&nbsp; [What changed](#what-changed-from-v1-to-v2) &nbsp;·&nbsp; [Installation](#installation)
@@ -83,13 +83,13 @@ third of its energy per metre. Two numbers get worse: v2 tracks the commanded sp
 
 Each ablation is v2 retrained with one group of fixes switched back to v1 (three seeds each, same tests).
 
-| variant | heading error<br>(deg) &darr; | speed error<br>(%) &darr; | turn tracking<br>(%) &uarr; | falls<br>(%) &darr; | knee ahead<br>(mm) &uarr; | torque at<br>limit (%) &darr; | cost of<br>transport &darr; |
-|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
-| **v2** (all fixes) | 2.1&nbsp;&plusmn;&nbsp;1.4 | 13.5&nbsp;&plusmn;&nbsp;0.8 | 76&nbsp;&plusmn;&nbsp;3 | 0 | +41 | 10&nbsp;&plusmn;&nbsp;1 | 5.8&nbsp;&plusmn;&nbsp;0.4 |
-| &minus; physics fixes (1-3) | 1.6&nbsp;&plusmn;&nbsp;0.3 | 33.8&nbsp;&plusmn;&nbsp;6.8 | 40&nbsp;&plusmn;&nbsp;3 | 14&nbsp;&plusmn;&nbsp;4 | +41 | 60&nbsp;&plusmn;&nbsp;1 | 17.0&nbsp;&plusmn;&nbsp;1.3 |
-| &minus; reward / command fixes (4-7) | 65.2&nbsp;&plusmn;&nbsp;53.1 | 37.2&nbsp;&plusmn;&nbsp;4.9<sup>*</sup> | 3&nbsp;&plusmn;&nbsp;9 | 4&nbsp;&plusmn;&nbsp;1 | +25&nbsp;&plusmn;&nbsp;8 | 39&nbsp;&plusmn;&nbsp;4 | 8.1&nbsp;&plusmn;&nbsp;0.4 |
-| &minus; heading control (5) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0&nbsp;&plusmn;&nbsp;1 | +41 | 10&nbsp;&plusmn;&nbsp;1 | 5.6&nbsp;&plusmn;&nbsp;0.2 |
-| &minus; randomisation (8) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 13&nbsp;&plusmn;&nbsp;5 | +41 | 13 | 6.3&nbsp;&plusmn;&nbsp;0.2 |
+| variant | heading error<br>(deg) &darr; | speed error<br>(%) &darr; | turn tracking<br>(%) &uarr; | falls<br>(%) &darr; | torque at<br>limit (%) &darr; | cost of<br>transport &darr; |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| **v2** (all fixes) | 2.1&nbsp;&plusmn;&nbsp;1.4 | 13.5&nbsp;&plusmn;&nbsp;0.8 | 76&nbsp;&plusmn;&nbsp;3 | 0 | 10&nbsp;&plusmn;&nbsp;1 | 5.8&nbsp;&plusmn;&nbsp;0.4 |
+| &minus; physics fixes (1-3) | 1.6&nbsp;&plusmn;&nbsp;0.3 | 33.8&nbsp;&plusmn;&nbsp;6.8 | 40&nbsp;&plusmn;&nbsp;3 | 14&nbsp;&plusmn;&nbsp;4 | 60&nbsp;&plusmn;&nbsp;1 | 17.0&nbsp;&plusmn;&nbsp;1.3 |
+| &minus; reward / command fixes (4-7) | 65.2&nbsp;&plusmn;&nbsp;53.1 | 37.2&nbsp;&plusmn;&nbsp;4.9<sup>*</sup> | 3&nbsp;&plusmn;&nbsp;9 | 4&nbsp;&plusmn;&nbsp;1 | 39&nbsp;&plusmn;&nbsp;4 | 8.1&nbsp;&plusmn;&nbsp;0.4 |
+| &minus; heading control (5) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0&nbsp;&plusmn;&nbsp;1 | 10&nbsp;&plusmn;&nbsp;1 | 5.6&nbsp;&plusmn;&nbsp;0.2 |
+| &minus; randomisation (8) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 13&nbsp;&plusmn;&nbsp;5 | 13 | 6.3&nbsp;&plusmn;&nbsp;0.2 |
 
 <sub><sup>*</sup> one of the three seeds fell during the speed test and is left out of this mean.</sub>
 

@@ -1,29 +1,30 @@
 #!/usr/bin/env python
-"""Render the trailer: a single continuous camera move through a Genesis scene full of robots.
+"""Render the trailer: a fast camera move through a Genesis scene full of robots.
 
 100 robots run the released v2 policy in one scene: marching rows walk forward with their heading
 held, the rows between them turn on the spot. One robot steps out in front and plays a scripted
 sequence: walk, turn left, walk, a sideways push (shown in slow motion), stand. The camera
 
-    0-4.5 s    orbits high above the whole group
-    4.5-8.5 s  cranes down onto the robot in front
-    8.5-19 s   moves around it, low and close, through the turn, the push and the stop
-    19-24 s    pulls back up to the group
+    0-2.2 s     orbits above the whole group
+    2.2-4.2 s   cranes down onto the robot in front
+    4.2-12.6 s  circles it, cutting on the action: low and in front for the turn, beside it for
+                the push, behind it as it stops
+    12.6-15 s   pulls back up to the group
 
-It is one take with no cuts; positions are low-pass filtered so the gait does not shake the
-camera. The frame is 2.35:1 with captions in the bars, never over the picture. Shadows and floor
-reflections need a GPU renderer (Genesis turns them off for Mesa's software rasteriser):
+Frames are taken at exact multiples of the 100 Hz control step (every second step: 50 fps; every
+step during the 2x slow motion), so the motion is even. Camera targets are low-pass filtered so the
+gait does not shake the camera. The frame is 2.35:1 with captions in the bars, never over the
+picture. Shadows need a GPU renderer (Genesis turns them off for Mesa's software rasteriser):
 
     PYOPENGL_PLATFORM=egl python scripts/render_trailer.py --device cuda:0 --out docs/assets/trailer
 
-writes ``<out>.mp4`` (1920 x 1080, for web pages), ``<out>.gif`` (the picture only, for the README)
-and a still ``<out>.png``.
+writes ``<out>.mp4`` (1920 x 1080 at 50 fps, for web pages), ``<out>.gif`` (the picture only, for
+the README) and a still ``<out>.png``.
 """
 from __future__ import annotations
 
 import argparse
 import math
-import tempfile
 from pathlib import Path
 
 import genesis as gs
@@ -36,26 +37,25 @@ from ainexgym.policy import checkpoint_for, load_policy, run_configs
 from ainexgym.render import CameraEnv
 
 W, H, BAR = 1920, 1080, 132                      # output frame and letterbox bars (picture 1920 x 816)
-SECONDS = 24.0
+SECONDS = 15.0
 #: the robot in front: (start s, forward m/s, turn rad/s or None = hold the heading reached)
-HERO_PLAN = [(0.0, 0.15, None), (9.0, 0.10, 0.4), (11.5, 0.15, None), (17.3, 0.0, None)]
-PUSH_T, PUSH_V = 15.0, 0.3                      # sideways kick (m/s) of the robot in front
-SLOW = (14.75, 16.6, 3.0)                       # slow-motion window and factor
+HERO_PLAN = [(0.0, 0.15, None), (6.5, 0.10, 0.45), (8.5, 0.15, None), (11.3, 0.0, None)]
+PUSH_T, PUSH_V = 10.0, 0.3                      # sideways kick (m/s) of the robot in front
+SLOW = (9.8, 11.0)                              # 2x slow motion: a frame every control step
 #: camera blend between the aerial orbit (0) and the shot around the robot in front (1)
-BLEND = [(0.0, 0.0), (4.5, 0.0), (8.5, 1.0), (19.0, 1.0), (24.0, 0.0)]
+BLEND = [(0.0, 0.0), (2.2, 0.0), (4.2, 1.0), (12.6, 1.0), (15.0, 0.0)]
 #: shots around the robot in front: time, distance (m), azimuth from its heading (deg, 0 = in front),
-#: elevation (deg), look-at height (m), field of view (deg)
-SHOTS = [(4.5, 3.0, 200, 35, 0.16, 38), (8.5, 1.3, 160, 20, 0.16, 38), (9.5, 1.15, 120, 15, 0.16, 40),
-         (11.5, 1.0, 50, 10, 0.15, 42), (13.0, 0.85, 15, 4, 0.13, 46), (14.6, 1.0, -40, 8, 0.15, 42),
-         (16.4, 1.1, -75, 10, 0.15, 40), (18.6, 1.3, -150, 18, 0.16, 38), (20.0, 1.7, -200, 26, 0.16, 38),
-         (24.0, 2.6, -235, 36, 0.16, 38)]
-CAPTIONS = [(0.3, 4.3, "{n} robots  ·  one policy  ·  simulated in parallel in Genesis"),
-            (5.0, 8.8, "walk  ·  0.15 m/s, heading held"),
-            (9.1, 11.4, "turn left  ·  0.4 rad/s"),
-            (11.7, 14.6, "walk"),
-            (14.8, 16.6, "push recovery  ·  0.3 m/s sideways kick  ·  slow motion"),
-            (17.5, 19.6, "stand"),
-            (20.0, 24.0, "AiNexGym  ·  reinforcement learning for the AiNex humanoid")]
+#: elevation (deg), look-at height (m), field of view (deg); two rows 0.1 ms apart are a cut
+SHOTS = [(2.2, 2.6, 200, 35, 0.16, 38), (4.2, 1.25, 165, 18, 0.16, 40), (6.5, 1.0, 60, 12, 0.16, 44),
+         (6.5001, 0.8, 25, 3, 0.13, 50), (8.5, 0.95, -10, 6, 0.14, 46),
+         (8.5001, 1.6, -100, 22, 0.16, 36), (9.7, 1.1, -60, 8, 0.15, 40), (11.2, 0.95, -35, 6, 0.15, 42),
+         (11.2001, 1.2, -150, 16, 0.16, 38), (12.6, 1.3, -230, 22, 0.16, 38), (15.0, 2.6, -280, 36, 0.16, 38)]
+CAPTIONS = [(0.2, 2.4, "{n} robots  ·  one policy  ·  simulated in parallel in Genesis"),
+            (4.3, 6.4, "walk  ·  heading held"),
+            (6.6, 8.4, "turn left  ·  0.45 rad/s"),
+            (9.8, 11.1, "push recovery  ·  slow motion"),
+            (11.4, 12.6, "stand"),
+            (12.9, 15.0, "AiNexGym  ·  reinforcement learning for the AiNex humanoid")]
 
 
 def smoothstep(x: float) -> float:
@@ -76,27 +76,10 @@ def keyframed(table, t: float, columns: slice):
     return (1 - a) * rows[i] + a * rows[i + 1]
 
 
-def floor_texture(path: Path) -> Path:
-    n = 1024
-    img = np.full((n, n, 3), (40, 46, 58), np.uint8)
-    for k in range(0, n, n // 8):
-        img[k:k + 2, :] = (56, 64, 80)
-        img[:, k:k + 2] = (56, 64, 80)
-    img[:4, :] = (92, 104, 126)
-    img[:, :4] = (92, 104, 126)
-    Image.fromarray(img).save(path)
-    return path
-
-
-def make_env_class(texture: Path):
+def make_env_class():
     class TrailerEnv(CameraEnv):
         show_world_frame = False
-        vis_style = dict(shadow=True, plane_reflection=False, background_color=(0.02, 0.03, 0.05),
-                         ambient_light=(0.16, 0.16, 0.18),
-                         lights=[{"type": "directional", "dir": (0.55, 0.85, -1.0), "color": (1.0, 0.97, 0.92),
-                                  "intensity": 4.0}])
-        floor_style = dict(surface=gs.surfaces.Default(                     # matte: no light hot spot
-            diffuse_texture=gs.textures.ImageTexture(image_path=str(texture)), roughness=1.0, metallic=0.0))
+        vis_style = dict(shadow=True)                                  # the Genesis look, with shadows
 
         def __init__(self, *args, **kwargs):
             self.cmd = None
@@ -116,7 +99,7 @@ def font(size: int, bold: bool = False):
 def caption_at(t: float):
     for t0, t1, text in CAPTIONS:
         if t0 <= t <= t1:
-            return text, min(1.0, (t - t0) / 0.4, (t1 - t) / 0.4)
+            return text, min(1.0, (t - t0) / 0.25, (t1 - t) / 0.25)
     return None, 0.0
 
 
@@ -125,10 +108,10 @@ def main() -> None:
     ap.add_argument("--checkpoint", type=Path, help="default: the released v2 policy")
     ap.add_argument("--grid", type=int, default=10, help="robots per row (grid x grid robots)")
     ap.add_argument("--spacing", type=float, default=1.0)
-    ap.add_argument("--fps", type=int, default=30)
+    ap.add_argument("--fps", type=int, default=50, help="output rate; 100 / fps control steps per frame")
     ap.add_argument("--device", default="cuda:0", help="cuda:0 (shadows, reflections) or cpu")
-    ap.add_argument("--gif-width", type=int, default=540)
-    ap.add_argument("--gif-fps", type=float, default=6.0)
+    ap.add_argument("--gif-width", type=int, default=520)
+    ap.add_argument("--gif-fps", type=float, default=12.5)
     ap.add_argument("--out", type=Path, default=Path("docs/assets/trailer"))
     args = ap.parse_args()
 
@@ -136,7 +119,7 @@ def main() -> None:
     n = args.grid ** 2
     env_cfg, obs_cfg, reward_cfg, command_cfg = run_configs("v2", 0.15)
     env_cfg = {**env_cfg, "episode_length_s": 10 * SECONDS}          # no time-out resets during the take
-    Env = make_env_class(floor_texture(Path(tempfile.mkdtemp()) / "floor.png"))
+    Env = make_env_class()
     env = Env(n, env_cfg, obs_cfg, reward_cfg, command_cfg, device=args.device, render_envs=range(n),
               env_spacing=(args.spacing, args.spacing), resolution=(W, H - 2 * BAR), fov=38)
     policy = load_policy(env, args.checkpoint or checkpoint_for("v2"), args.device)
@@ -164,7 +147,8 @@ def main() -> None:
 
     dt = env.dt
     frames, gif_frames = [], []
-    t_next, h_pos, h_yaw, c_pos = 0.0, None, None, None
+    h_pos, h_yaw, c_pos = None, None, None
+    steps_per_frame = max(1, round(1.0 / (args.fps * dt)))
     big, small, title = font(26), font(17), font(19, True)
     k = 0
     while k * dt < SECONDS:
@@ -204,14 +188,12 @@ def main() -> None:
         h_pos = hp if h_pos is None else h_pos + 0.04 * (hp - h_pos)
         h_yaw = hy if h_yaw is None else h_yaw + 0.03 * math.remainder(hy - h_yaw, 2 * math.pi)
         c_pos = cp if c_pos is None else c_pos + 0.04 * (cp - c_pos)
-        if t + dt < t_next:
+        stride = 1 if SLOW[0] <= t < SLOW[1] else steps_per_frame
+        if k % stride:
             continue
-        t0, t1, factor = SLOW
-        slow = 1.0 + (factor - 1.0) * smoothstep((t - t0) / 0.3) * smoothstep((t1 - t) / 0.3)
-        t_next = t + 1.0 / (args.fps * slow)
 
         # camera: aerial orbit, the shot around the robot in front, and the blend between them
-        a = math.radians(-60.0 + 3.0 * t)
+        a = math.radians(-60.0 + 14.0 * t)
         reach = 0.9 * args.grid
         a_pos = c_pos + np.array([reach * math.cos(a), reach * math.sin(a), 0.65 * reach])
         a_look, a_fov = c_pos.copy(), 40.0
@@ -227,7 +209,7 @@ def main() -> None:
         env.camera.set_params(fov=(1 - w) * a_fov + w * fov)
         picture = env.frame(cam, look)
 
-        canvas = Image.new("RGB", (W, H), (4, 5, 8))
+        canvas = Image.new("RGB", (W, H), (6, 10, 16))
         canvas.paste(Image.fromarray(picture), (0, BAR))
         d = ImageDraw.Draw(canvas)
         d.text((48, BAR // 2), "AiNexGym", font=title, fill=(210, 216, 228), anchor="lm")
@@ -237,7 +219,7 @@ def main() -> None:
             text = text.format(n=n)
             g = int(225 * alpha + 4 * (1 - alpha))
             d.text((W // 2, H - BAR // 2), text, font=big, fill=(g, g, min(255, g + 8)), anchor="mm")
-        fade = min(1.0, t / 0.6, (SECONDS - t) / 0.6)
+        fade = min(1.0, t / 0.4, (SECONDS - t) / 0.4)
         frame = (np.asarray(canvas).astype(np.float32) * fade).astype(np.uint8)
         frames.append(frame)
         if len(frames) % max(1, round(args.fps / args.gif_fps)) == 0:
