@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use AiNexGym or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
+type: software
+title: "AiNexGym: Reinforcement Learning for Humanoid Locomotion"
+authors:
+  - family-names: Zhou
+    given-names: Shijie
+repository-code: "https://github.com/JerryPlain/AiNexGym"
+license: Apache-2.0
+date-released: 2026-12-02
+abstract: "AiNexGym trains an end-to-end walking policy for the 40 cm AiNex humanoid with PPO in Genesis, traces the first policy's walk in circles to ten fixable problems in the robot model, the actuator, the reward, the commands, the randomisation and the training pipeline, and measures what each fix is worth with ablations."
+keywords:
+  - "humanoid locomotion"
+  - "reinforcement learning"
+  - "PPO"
+  - "Genesis"
+  - "sim-to-real"
+  - "domain randomization"

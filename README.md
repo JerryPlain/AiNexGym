@@ -480,6 +480,23 @@ AiNexGym/
 └── tests/
 ```
 
+## Citation
+
+If you use AiNexGym or build on its ideas, please cite it:
+
+```bibtex
+@misc{zhou2026ainexgym,
+  author       = {Zhou, Shijie},
+  title        = {{AiNexGym}: Reinforcement Learning for Humanoid Locomotion},
+  year         = {2026},
+  howpublished = {\url{https://github.com/JerryPlain/AiNexGym}},
+  note         = {GitHub repository}
+}
+```
+
+If you cite it, a ⭐ on this repository would be much appreciated. GitHub's **Cite this repository** button
+(from [`CITATION.cff`](CITATION.cff)) gives the same reference in other formats.
+
 ## License
 
 Apache 2.0, see [LICENSE](LICENSE). The AiNex robot description comes from
