@@ -42,7 +42,7 @@ is worth.
 <tr>
 <td align="center"><img src="docs/demo/clips/push.gif" width="100%" alt="Push recovery"><br><sub>pushed sideways at 2 s and 4 s</sub></td>
 <td align="center"><img src="docs/demo/clips/stand.gif" width="100%" alt="Stand"><br><sub>stand on a zero command</sub></td>
-<td align="center"><a href="https://jerryplain.github.io/AiNexGym/"><b>Interactive demo &rarr;</b></a><br><sub>switch behaviours with the keyboard,<br>replay the v1 / v2 paths, explore the push test</sub></td>
+<td align="center"><a href="https://jerryplain.github.io/AiNexGym/"><b>Interactive demo &rarr;</b></a><br><sub>drive it, push it, ice the floor:<br>the policy runs live in your browser</sub></td>
 </tr>
 </table>
 
@@ -428,11 +428,10 @@ python scripts/compare_tables.py docs/data/compare.json                         
 python scripts/plot_compare.py docs/data/compare.json --out docs/assets
 python scripts/render_demos.py --variant v2 --checkpoint checkpoints/ainex_walk_v2/model.pt \
     --v1-checkpoint checkpoints/ainex_walk/model_1900.pt --out docs/demo/clips
-python scripts/build_demo_data.py docs/data/compare.json --out docs/demo/data.json
 python scripts/measure_fixes.py --variant v1          # rest forces, stance height, reward shares ("What changed")
 python scripts/measure_fixes.py --variant v2
-python scripts/build_page_section.py                  # copy "What changed" from this README into the web page
 python scripts/render_hero.py --variant v2 --out docs/assets/hero.gif
+python scripts/export_web_demo.py --check            # the interactive page: robot, network, recordings
 python scripts/render_trailer.py --device cuda:0 --out docs/assets/trailer     # GPU: shadows
 ```
 

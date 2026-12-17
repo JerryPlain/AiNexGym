@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Render the demo clips: one per behaviour (MP4 for the web demo, GIF for the README).
+"""Render the demo clips: one per behaviour, as MP4 and as a GIF for the README.
 
     stand        zero command: stands still
     walk         0.15 m/s, an outer heading loop keeps the heading

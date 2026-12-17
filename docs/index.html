@@ -1,301 +1,140 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AiNexGym · interactive demo</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
-        onload="renderMathInElement(document.getElementById('changes'), {delimiters: [
-          {left: '\\[', right: '\\]', display: true}, {left: '\\(', right: '\\)', display: false}]})"></script>
-<style>
-  :root { --bg:#0b0f17; --panel:#121826; --line:#243047; --ink:#e8ecf3; --muted:#94a0b4; --accent:#66ccee;
-          --gold:#ffc45c; --red:#ee6677; --green:#55c48a; }
-  * { box-sizing: border-box; }
-  body { margin:0; background:radial-gradient(1200px 600px at 70% -10%, #1a2540 0%, var(--bg) 60%); color:var(--ink);
-         font:15px/1.55 -apple-system, "Segoe UI", Inter, Roboto, sans-serif; }
-  a { color: var(--accent); }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 32px 20px 80px; }
-  header h1 { font-size: 44px; margin: 8px 0 4px; letter-spacing: -0.5px; }
-  header p { color: var(--muted); margin: 0 0 14px; max-width: 760px; }
-  .pill { display:inline-block; padding:4px 10px; border:1px solid var(--line); border-radius:999px; color:var(--muted);
-          font-size:13px; margin-right:6px; text-decoration:none; }
-  section { margin-top: 44px; }
-  h2 { font-size: 22px; margin: 0 0 4px; } h2 + p { color: var(--muted); margin: 0 0 16px; }
-  .card { background: var(--panel); border:1px solid var(--line); border-radius:16px; padding:16px; }
-  .drive { display:grid; grid-template-columns: 1fr 230px; gap:16px; align-items:start; }
-  video { width:100%; border-radius:12px; display:block; background:#000; }
-  .pad { display:grid; grid-template-columns: repeat(3, 1fr); gap:8px; }
-  .btn { background:#1a2235; border:1px solid var(--line); color:var(--ink); border-radius:12px; padding:12px 6px;
-         cursor:pointer; font-size:14px; text-align:center; transition: all .15s; user-select:none; }
-  .btn:hover { border-color: var(--accent); }
-  .btn.on { background: linear-gradient(180deg, #1f3a52, #16283b); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .btn kbd { display:block; font:11px ui-monospace, monospace; color:var(--muted); margin-top:3px; }
-  .btn.wide { grid-column: span 3; }
-  .hint { color: var(--muted); font-size:13px; margin-top:12px; }
-  .readout { margin-top:12px; font: 13px ui-monospace, monospace; color: var(--muted); }
-  .readout b { color: var(--ink); font-weight: 600; }
-  .vs { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-  canvas { width:100%; border-radius:12px; background:#0e1420; display:block; }
-  input[type=range] { width:100%; accent-color: var(--accent); }
-  .legend { display:flex; gap:16px; font-size:13px; color:var(--muted); margin-top:8px; }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:-1px; }
-  .heat { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
-  .grid { display:grid; gap:3px; }
-  .cell { aspect-ratio: 1.6; border-radius:6px; display:flex; align-items:center; justify-content:center;
-          font: 12px ui-monospace, monospace; color:#0b0f17; position:relative; }
-  .axis { color: var(--muted); font-size: 12px; text-align:center; }
-  #changes { max-width: 860px; }
-  #changes p { margin: 0 0 12px; color: #cfd6e2; }
-  #changes p.lead { color: var(--muted); }
-  #changes p.note { color: var(--muted); font-size: 13.5px; }
-  #changes p.evidence { color: var(--ink); border-left: 2px solid var(--accent); padding-left: 12px; margin-top: 14px; }
-  #changes h3 { font-size: 19px; margin: 40px 0 14px; padding-top: 18px; border-top: 1px solid var(--line);
-                font-weight: 650; }
-  #changes h3 .dim { color: var(--accent); margin-right: 10px; }
-  #changes h3 .sub { display: block; font-size: 14px; font-weight: 400; color: var(--muted); margin-top: 2px; }
-  #changes .eq { overflow-x: auto; overflow-y: hidden; margin: 6px 0 14px; padding: 2px 0; }
-  #changes .katex { font-size: 1.06em; color: var(--ink); }
-  #changes table { border-collapse: collapse; margin: 6px 0 16px; font-size: 13.5px; width: 100%; }
-  #changes th, #changes td { border-bottom: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
-  #changes th { color: var(--muted); font-weight: 600; border-bottom-color: #34425e; }
-  #changes table.overview td:first-child { color: var(--accent); font-weight: 650; }
-  #changes code { font-size: 12.5px; }
-  .tag { font-size:11px; padding:2px 7px; border-radius:999px; border:1px solid var(--line); color: var(--muted); }
-  @media (max-width: 760px) { .drive, .vs, .heat { grid-template-columns: 1fr; } header h1 { font-size: 34px; } }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <a class="pill" href="https://github.com/JerryPlain/AiNexGym">GitHub</a>
-    <span class="pill">Genesis</span><span class="pill">PPO</span><span class="pill">AiNex · 24 joints · 40 cm</span>
-    <h1>AiNexGym</h1>
-    <p>A small humanoid that learned to walk in simulation, with thousands of copies practising at once.
-       Pick a behaviour, compare the first and the fixed version, and see how hard you can push it.</p>
-  </header>
-  <section>
-    <div class="card" style="padding:0;overflow:hidden">
-      <video autoplay muted loop playsinline controls preload="auto" poster="assets/trailer.png"
-             src="assets/trailer.mp4" style="border-radius:16px"></video>
-    </div>
-  </section>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AiNexGym: Reinforcement Learning for Humanoid Locomotion</title>
+    <meta name="description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
+    <meta property="og:title" content="AiNexGym: Reinforcement Learning for Humanoid Locomotion" />
+    <meta property="og:description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
+    <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" />
+    <meta name="theme-color" content="#0e141c" />
+    <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
+    <link rel="stylesheet" href="demo/showcase.css" />
+    <link rel="stylesheet" href="demo/demo.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
+          "mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@4.2.0/mujoco.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="bar">
+        <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
+        <nav class="bar__links">
+          <a href="https://github.com/JerryPlain/AiNexGym">Code</a>
+          <a href="assets/trailer.mp4">Video</a>
+        </nav>
+      </header>
 
-  <section>
-    <h2>Drive the robot</h2>
-    <p>Every clip is the trained v2 policy in the simulator. Use the pad or your keyboard.</p>
-    <div class="drive">
-      <div class="card"><video id="drive" autoplay muted loop playsinline></video></div>
-      <div class="card">
-        <div class="pad">
-          <div></div><div class="btn" data-mode="walk">▲ Walk<kbd>W</kbd></div><div></div>
-          <div class="btn" data-mode="turn_left">↺ Left<kbd>A</kbd></div>
-          <div class="btn" data-mode="stand">■ Stand<kbd>S</kbd></div>
-          <div class="btn" data-mode="turn_right">↻ Right<kbd>D</kbd></div>
-          <div class="btn wide" data-mode="push">⇢ Push it<kbd>P</kbd></div>
+      <main>
+        <div class="hero">
+          <div>
+            <h1>AiNexGym</h1>
+            <p class="hero__line">A 40 cm humanoid that taught itself to walk. Take the stick and drive it.</p>
+          </div>
+          <dl class="story">
+            <div>
+              <dt>Why</dt>
+              <dd>Reinforcement learning can get a humanoid moving without getting it to walk well. The first policy here <b>went in circles</b>, on knees bent backwards, and slipped over.</dd>
+            </div>
+            <div>
+              <dt>Goal</dt>
+              <dd>Find out why. Trace every failure to its cause in the robot model, the motors, the rewards or the training, then <b>measure what each fix is worth</b>.</dd>
+            </div>
+            <div>
+              <dt>Outcome</dt>
+              <dd><b>Ten fixes later it goes where it is told.</b> It keeps its heading, turns on command, and did not fall once in the push and slip tests.</dd>
+            </div>
+          </dl>
         </div>
-        <div class="readout" id="readout"></div>
-        <div class="hint">Clips render the policy with fixed commands; the code runs live with
-          <code>scripts/teleop.py</code>.</div>
-      </div>
+
+        <div class="stage" id="stage" data-label="The humanoid walking; drag the robot to pull it, drag the floor to look around">
+          <p class="stage__wait">Waking the robot</p>
+          <p class="hint" id="hint"><span class="by-mouse">Grab the robot and pull, or drive it with the arrow keys</span><span class="by-touch">Grab the robot and pull, or steer with the stick</span></p>
+          <div class="stick" id="stick" aria-hidden="true"><span id="knob"></span></div>
+          <div class="acts">
+            <button type="button" class="btn" id="shove">Push it</button>
+            <button type="button" class="btn" id="ice" aria-pressed="false">Ice the floor</button>
+          </div>
+        </div>
+        <div class="under">
+          <p id="speed">&nbsp;</p>
+          <p>Live, not a video: the trained network drives 12 motors 100 times a second, in a physics engine it never trained in.</p>
+        </div>
+
+        <section class="part">
+          <h2>The same request, before and after the fixes</h2>
+          <p class="part__line">&ldquo;Walk straight ahead.&rdquo; <b class="other">The first policy</b> circles on the spot. <b class="ours">The final one</b> follows the line.</p>
+          <div class="stage stage--wide" id="race" data-label="Both policies walking side by side; drag to turn">
+            <p class="stage__wait">Loading the recordings</p>
+          </div>
+          <div class="run">
+            <input type="range" id="race-time" min="0" max="999" value="0" step="any" aria-label="Time" />
+            <output id="race-s">0 s</output>
+          </div>
+        </section>
+
+        <section class="part">
+          <h2>What ten fixes bought</h2>
+          <div class="duels">
+            <div class="duel">
+              <h3>Falls when pushed or on slippery floors <span>(lower is better)</span></h3>
+              <p class="ours"><b>0<small>%</small></b><em>final</em><i style="--v: 0.6"></i></p>
+              <p class="other"><b>56<small>%</small></b><em>first</em><i style="--v: 56"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Off course after 20 s of walking <span>(lower is better)</span></h3>
+              <p class="ours"><b>2<small>&deg;</small></b><em>final</em><i style="--v: 1.4"></i></p>
+              <p class="other"><b>123<small>&deg;</small></b><em>first</em><i style="--v: 82"></i></p>
+            </div>
+            <div class="duel">
+              <h3>Energy to cover the same ground <span>(lower is better)</span></h3>
+              <p class="ours"><b>5.8</b><em>final</em><i style="--v: 32"></i></p>
+              <p class="other"><b>15.7</b><em>first</em><i style="--v: 87"></i></p>
+            </div>
+          </div>
+          <p class="fine">
+            Measured in the training simulator: falls over 400 robots, at five push strengths and five floor frictions; energy as cost of transport. The final
+            policy gave up some accuracy in speed, 13.5 % off against 8.5 %. <a href="https://github.com/JerryPlain/AiNexGym#what-changed-from-v1-to-v2">Each fix, explained</a>
+          </p>
+        </section>
+
+        <section class="part">
+          <h2>More projects</h2>
+          <div class="more">
+          <a href="https://jerryplain.github.io/DeepUS-Nav/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Nav</b>
+            <span>Autonomous ultrasound navigation</span>
+          </a>
+          <a href="https://jerryplain.github.io/DeepUS-Sim/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-sim.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Sim</b>
+            <span>Ultrasound simulation from CBCT</span>
+          </a>
+          <a href="https://jerryplain.github.io/SoftTwinBench/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>SoftTwinBench</b>
+            <span>Control with models learned from images</span>
+          </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span>Shijie Zhou, 2026</span>
+        <a href="https://jerryplain.github.io/projects/">All projects</a>
+      </footer>
     </div>
-  </section>
-
-  <section>
-    <h2>v1 → v2: asked to walk straight</h2>
-    <p>Same request, same simulator. The paths below are recorded from the evaluation; drag to scrub.</p>
-    <div class="card"><video id="vs" autoplay muted loop playsinline src="demo/clips/v1_vs_v2.mp4"></video></div>
-    <div class="card" style="margin-top:16px">
-      <canvas id="paths" width="1000" height="420"></canvas>
-      <input id="scrub" type="range" min="0" max="1000" value="1000">
-      <div class="legend"><span><span class="dot" style="background:var(--red)"></span>v1</span>
-        <span><span class="dot" style="background:var(--accent)"></span>v2</span>
-        <span id="pathinfo"></span></div>
-    </div>
-  </section>
-
-  <section>
-    <h2>Push and slip test</h2>
-    <p>Fall rate of 16 robots per cell, pushed twice in random directions while walking. Lower is better.</p>
-    <div class="heat" id="heat"></div>
-  </section>
-
-  <section>
-    <h2>What changed from v1 to v2</h2>
-    <div id="changes">
-    <!-- fixes:start -->
-<p class="lead">v1 tracked forward speed and nothing else well. Tracing its failures back gave ten problems in six places, from the simulated robot to the training loop. Each place is explained below in the same order: what v1 did, why that fails (with the formula), what v2 does, and the measurement that shows the difference. Problem numbers match the ablation groups above.</p>
-<table class="overview"><thead><tr><th></th><th>dimension</th><th>v1 problem</th><th>v2 fix</th><th>measured, v1 &rarr; v2</th></tr></thead><tbody>
-<tr><td>A</td><td><a href="#a-robot-model-simulate-the-robot-that-exists">robot model</a> (1, 2)</td><td>hidden hip parts collide at rest; knees can bend backwards</td><td>no collision on hidden parts; anatomical joint limits</td><td>knee &minus;42 &rarr; +41 mm</td></tr>
-<tr><td>B</td><td><a href="#b-actuator-a-joint-is-a-spring-not-a-switch">actuator</a> (3)</td><td>PD torque saturates beyond 1.1&deg; of error</td><td>linear up to 7.6&deg;</td><td>torque at limit 57 &rarr; 10 %</td></tr>
-<tr><td>C</td><td><a href="#c-reward-every-term-must-have-a-slope">reward</a> (4, 6, 7)</td><td>flat tracking kernels; stance contradicts the height target; gait reference ignored</td><td>Gaussian kernels; bent stance; gait terms weighted</td><td>gait-reference error 1.99 &rarr; 0.17 rad</td></tr>
-<tr><td>D</td><td><a href="#d-commands-the-policy-only-learns-inputs-that-vary">commands</a> (5)</td><td>yaw-rate command always zero</td><td>yaw-rate commands and heading hold</td><td>turn tracking &minus;3 &rarr; 76 %</td></tr>
-<tr><td>E</td><td><a href="#e-robustness-train-on-every-robot-and-floor-it-may-meet">robustness</a> (8)</td><td>one robot, one floor</td><td>randomised friction, mass, motors, latency, noise, pushes</td><td>falls 56 &rarr; 0 %</td></tr>
-<tr><td>F</td><td><a href="#f-training-pipeline-the-learner-must-see-correct-data">training pipeline</a> (9, 10)</td><td>one reset corrupts every robot; exploration noise 5.9&times; the action range</td><td>per-robot resets; bounded actions</td><td>actions beyond the clip 89 &rarr; 0 %</td></tr></tbody></table>
-<p class="note">Notation: \(q\) joint angle, \(q_0\) default pose, \(q^*\) joint target, \(\tau\) torque, \(\mathbf v\) torso velocity, \(\omega\) yaw rate, a star marks a command. Reward weights are given as configured; v2 multiplies all of them by the control period \(\Delta t = 0.01\) s, which rescales the return but not the balance between terms. Rest forces, stance heights and reward shares come from <a href="https://github.com/JerryPlain/AiNexGym/blob/main/scripts/measure_fixes.py"><code>scripts/measure_fixes.py</code></a>; everything else from <a href="https://github.com/JerryPlain/AiNexGym/blob/main/scripts/compare.py"><code>scripts/compare.py</code></a>.</p>
-<h3 id="a-robot-model-simulate-the-robot-that-exists"><span class="dim">A</span>Robot model<span class="sub">simulate the robot that exists</span></h3>
-<p><b>1. Hidden parts collided with each other.</b> The hip yaw and hip roll links sit inside the hip, between the torso and the thigh. Their convex collision hulls overlap the hip-pitch link at the zero pose, so in v1 the contact solver pushes them apart at every step, even on a robot standing still:</p>
-<div class="eq">\[F_\text{right hip} = 4872\ \text{N}, \qquad F_\text{left hip} = 1963\ \text{N}, \qquad
-m g = 2.35\ \text{kg} \times 9.81\ \text{m/s}^2 = 23\ \text{N}.\]</div>
-<p>That is about 210 body weights acting inside the robot. These links never touch the outside world, so v2 removes their collision shapes; at rest only the feet are in contact. (v2 also fits the foot contact box to the sole plate of the mesh, 13.5 &times; 7.6 cm instead of 12 &times; 8 cm.)</p>
-<p><b>2. Knees could bend backwards.</b> Every v1 leg joint had the full travel of the servo, \(q \in [-2.09, 2.09]\) rad (&plusmn;120&deg;), so a knee bent backwards cost the same as one bent forwards, and v1 learned to walk on backward knees. v2 uses anatomical ranges (left leg in rad; the right leg's axes are mirrored):</p>
-<table><thead><tr><th>joint</th><th>hip yaw</th><th>hip roll</th><th>hip pitch</th><th>knee</th><th>ankle pitch</th><th>ankle roll</th></tr></thead><tbody>
-<tr><td>v1</td><td>&plusmn;2.09</td><td>&plusmn;2.09</td><td>&plusmn;2.09</td><td>&plusmn;2.09</td><td>&plusmn;2.09</td><td>&plusmn;2.09</td></tr>
-<tr><td>v2</td><td>&plusmn;0.6</td><td>&plusmn;0.5</td><td>[&minus;1.6, 0.6]</td><td>[&minus;0.05, 2.0]</td><td>[&minus;0.8, 1.2]</td><td>&plusmn;0.5</td></tr></tbody></table>
-<p>and penalises the outer 10 % of each range, so the policy learns to stay clear of the hard stop:</p>
-<div class="eq">\[r_\text{limits} = -10 \sum_{j} \Big[ \max\big(q_j^\text{lo} - q_j,\ 0\big) + \max\big(q_j - q_j^\text{hi},\ 0\big) \Big],
-\qquad [q_j^\text{lo},\, q_j^\text{hi}] = \text{central 90 \% of the range of joint } j.\]</div>
-<p class="evidence"><i>Evidence.</i> Knee position relative to the straight line from hip to ankle, positive in front (as in a human knee): v1 &minus;42 mm, v2 +41 mm.</p>
-<h3 id="b-actuator-a-joint-is-a-spring-not-a-switch"><span class="dim">B</span>Actuator<span class="sub">a joint is a spring, not a switch</span></h3>
-<p><b>3.</b> Both versions drive each leg joint with a PD law limited by the motor torque:</p>
-<div class="eq">\[\tau = \mathrm{clip}\!\big(k_p (q^* - q) - k_d\, \dot q,\ -\tau_\text{max},\ \tau_\text{max}\big).\]</div>
-<p>The law behaves as a spring and a damper only while neither term alone reaches the torque limit, that is for errors below \(\tau_\text{max} / k_p\) and joint speeds below \(\tau_\text{max} / k_d\):</p>
-<table><thead><tr><th></th><th>\(k_p\) (N&middot;m/rad)</th><th>\(k_d\) (N&middot;m&middot;s/rad)</th><th>\(\tau_\text{max}\) (N&middot;m)</th><th>spring linear up to \(\tau_\text{max}/k_p\)</th><th>damper linear up to \(\tau_\text{max}/k_d\)</th><th>torque at its limit</th></tr></thead><tbody>
-<tr><td>v1</td><td>300</td><td>20</td><td>6</td><td>0.020 rad = 1.1&deg;</td><td>0.3 rad/s</td><td>57 % of the time</td></tr>
-<tr><td>v2</td><td>30</td><td>1</td><td>4</td><td>0.133 rad = 7.6&deg;</td><td>4 rad/s</td><td>10 %</td></tr></tbody></table>
-<p>With 1.1&deg; of linear range, any real tracking error saturates the motor, so a v1 joint switches between &plusmn;6 N&middot;m. Damping alone saturates it at 0.3 rad/s, while v1's own gait reference (C) swings the hip at up to \(1.5 A \cdot 2\pi / T = 4.7\) rad/s. The policy therefore controls a bang-bang actuator, unlike the servo it stands for. v1 used the simulator's position control at 100 Hz; v2 computes the PD law itself and applies it as a torque twice per policy step (physics at 200 Hz, policy at 100 Hz). Its damper stays linear up to 4 rad/s, above the 2.8 rad/s peak of the v2 reference swing, and training randomises \(k_p\), \(k_d\) and \(\tau_\text{max}\) around these values (E).</p>
-<p class="evidence"><i>Evidence.</i> Cost of transport, \(\text{CoT} = \sum_j |\tau_j \dot q_j| \,/\, (m g v)\): 15.7 &rarr; 5.8. v2 without the physics fixes (1-3): torque at its limit 60 % of the time, speed error 33.8 % (v2: 13.5 %), turn tracking 40 % (76 %), falls 14 % (0 %), cost of transport 17.0 (5.8).</p>
-<h3 id="c-reward-every-term-must-have-a-slope"><span class="dim">C</span>Reward<span class="sub">every term must have a slope</span></h3>
-<p>PPO improves the policy along the gradient of the expected reward. A term that is flat where the policy operates contributes no gradient, whatever its weight.</p>
-<p><b>4. Tracking kernels.</b> v1 scores velocity tracking with</p>
-<div class="eq">\[r_v^\text{v1} = \exp\!\Big(-300\, \frac{\lVert \mathbf v^*_{xy} - \mathbf v_{xy} \rVert^2}{\lVert \mathbf v^*_{xy} \rVert + 0.05}\Big),
-\qquad
-r_\omega^\text{v1} = \exp\!\Big(-30\, \frac{(\omega^* - \omega)^2}{|\omega^*| + 0.02}\Big).\]</div>
-<p>Every v1 command had \(\omega^* = 0\) (D), so the yaw term is \(r_\omega = \exp(-1500\,\omega^2)\), which falls below 1 % at \(|\omega| = 0.055\) rad/s (3&deg;/s). Asked to walk straight, v1 turns at \(\omega = 0.36\) rad/s, where</p>
-<div class="eq">\[r_\omega = e^{-1500 \cdot 0.36^2} = e^{-191} \approx 10^{-83}, \qquad
-\frac{\partial r_\omega}{\partial \omega} = -3000\, \omega\, r_\omega \approx 0 .\]</div>
-<p>Turning at 0.1 rad/s or at 0.36 rad/s earns exactly the same, so nothing pulls the policy back to straight. The linear kernel is as narrow: at 0.15 m/s it halves at an error of 2.1 cm/s. v2 uses Gaussian kernels as wide as the commands they score:</p>
-<div class="eq">\[r_v^\text{v2} = \exp\!\big(-\lVert \mathbf v^*_{xy} - \mathbf v_{xy} \rVert^2 / \sigma_v^2\big),\ \ \sigma_v = 0.1\ \text{m/s};
-\qquad
-r_\omega^\text{v2} = \exp\!\big(-(\omega^* - \omega)^2 / \sigma_\omega^2\big),\ \ \sigma_\omega = 0.5\ \text{rad/s}.\]</div>
-<p>They halve at an error of \(\sigma\sqrt{\ln 2}\), 8.3 cm/s and 0.42 rad/s. At v1's spin, \(r_\omega^\text{v2} = e^{-0.36^2/0.25} = 0.60\), with a clear slope towards \(\omega = 0\).</p>
-<p><b>6. Default stance.</b> The policy outputs offsets around the default pose, \(q^* = q_0 + s\, \mathrm{clip}(a, -c, c)\). v1 used straight legs, \(q_0 = 0\), which puts the torso at 23.3 cm, but its height reward</p>
-<div class="eq">\[r_h = \exp\big(-100\, |h - h^*|\big), \qquad h^* = 0.20\ \text{m},\]</div>
-<p>is only \(e^{-3.3} = 0.04\) there. Earning it means crouching 3.3 cm away from \(q_0\), which the gait-reference and posture terms (both measured from \(q_0\)) penalise: two terms disagree at every step. v2 makes the crouch the default: a bent, flat-foot stance</p>
-<div class="eq">\[q_0:\quad \theta_\text{hip pitch} = -\kappa/2,\quad \theta_\text{knee} = \kappa,\quad \theta_\text{ankle pitch} = \kappa/2,
-\qquad \kappa = 0.8\ \text{rad},\]</div>
-<p>puts the torso at 22.0 cm, and \(h^* = 0.22\) m, so \(r_h = 1\) at rest. The action mapping changes from \(s = 1, c = 1\) to \(s = 0.25, c = 4\): the same reach of &plusmn;1 rad around \(q_0\), with one unit of policy output worth 0.25 rad instead of 1 rad.</p>
-<p><b>7. Gait reference.</b> A gait clock with period \(T = 1\) s says which foot should be in the air,</p>
-<div class="eq">\[s(t) = \sin(2\pi t / T): \quad \text{left foot swings while } s &lt; 0,\ \text{right foot while } s &gt; 0,\ \text{both stand while } |s| &lt; 0.1,\]</div>
-<p>and a reference swing for the leg in the air (left leg; the right uses \(\max(s, 0)\)):</p>
-<div class="eq">\[\Delta q^\text{ref}_\text{hip} = 1.5\,A \min(s, 0), \qquad
-\Delta q^\text{ref}_\text{knee} = -A \min(s, 0), \qquad
-\underbrace{\Delta q^\text{ref}_\text{ankle} = \Delta q^\text{ref}_\text{hip} + \Delta q^\text{ref}_\text{knee}}_{\text{v2 only: the swing foot stays level}},\]</div>
-<p>with \(A = 0.5\) rad in v1 and 0.3 rad in v2. Following it is rewarded with</p>
-<div class="eq">\[r_\text{ref} = \exp(-2 \lVert \mathbf e \rVert) - 0.2 \min(\lVert \mathbf e \rVert,\ 0.5), \qquad
-\mathbf e = \mathbf q - \mathbf q_0 - \mathbf q^\text{ref}.\]</div>
-<p>The trained v1 policy is on average \(\lVert \mathbf e \rVert = 1.99\) rad away from the reference. There both parts of \(r_\text{ref}\) are saturated (\(e^{-4} \approx 0.02\), and the clamp at 0.5), so the term is a constant \(\approx -0.08\) with no slope. Its weight was also small: 0.1, against 0.5 + 0.4 for velocity tracking. v2 raises the gait weights (following the reference 0.1 &rarr; 1.6, feet in contact on the clock 0.03 &rarr; 1.2, swing clearance 0.01 &rarr; 1.0), gives a zero command its own reference (no swing, both feet down), corrects the clearance target for the 2.3 cm between foot link and sole (0.04 &rarr; 0.053 m), and adds small penalties on action changes, torques, joint velocities and accelerations. Share of each group in the total |reward| of the trained policy, under training conditions:</p>
-<table><thead><tr><th></th><th>gait terms</th><th>of which: follow the reference</th><th>velocity tracking</th><th>posture</th><th>regularisation</th><th>mean \(\lVert \mathbf e \rVert\)</th></tr></thead><tbody>
-<tr><td>v1</td><td>17.8 %</td><td>1.4 %</td><td>50.6 %</td><td>30.2 %</td><td>1.4 %</td><td>1.99 rad</td></tr>
-<tr><td>v2</td><td>45.9 %</td><td>15.6 %</td><td>31.7 %</td><td>19.6 %</td><td>2.8 %</td><td>0.17 rad</td></tr></tbody></table>
-<p class="evidence"><i>Evidence.</i> Feet in contact exactly when the clock says stance: 75 &rarr; 93 %. v2 without the reward and command fixes (4-7): turn tracking 3 % (v2: 76 %), heading error 65&deg; &plusmn; 53&deg; (2.1&deg;), knee +25 mm (+41 mm).</p>
-<h3 id="d-commands-the-policy-only-learns-inputs-that-vary"><span class="dim">D</span>Commands<span class="sub">the policy only learns inputs that vary</span></h3>
-<p><b>5.</b> v1 drew a command every 3 s from</p>
-<div class="eq">\[v_x \sim \mathcal U[-0.05,\ 0.3]\ \text{m/s}, \qquad v_y \sim \mathcal U[-0.01,\ 0.01]\ \text{m/s}, \qquad \omega^* = 0 .\]</div>
-<p>The yaw-rate input of the network was the constant 0 during all of training, so its weights never learned what the input means. Asked for \(\omega^* = -0.4,\ 0,\ +0.4\) rad/s, v1 turns at \(+0.40,\ +0.36,\ +0.38\) rad/s. (Its top speed of 0.3 m/s is also above the real robot's, about 0.21 m/s.) v2 draws</p>
-<div class="eq">\[v_x \sim \mathcal U[-0.1,\ 0.25], \qquad v_y \sim \mathcal U[-0.05,\ 0.05], \qquad \omega^* \sim \mathcal U[-0.5,\ 0.5],\]</div>
-<p>sets linear commands under 3 cm/s to zero, gives 10 % of the robots a stand command, and puts half of them in heading mode, where a target heading \(\psi^* \sim \mathcal U[-\pi, \pi]\) becomes a yaw-rate command at every step:</p>
-<div class="eq">\[\omega^*_t = \mathrm{clip}\!\big(0.5\ \mathrm{wrap}(\psi^* - \psi_t),\ -0.5,\ 0.5\big).\]</div>
-<p>This is the loop that keeps the robot straight at test time (both policies get it in the comparison), so v2 is trained in the closed loop it runs in.</p>
-<p class="evidence"><i>Evidence.</i> Turn tracking (measured over commanded yaw rate, at &plusmn;0.4 rad/s): &minus;3 % &rarr; 76 %. Heading error after 20 s of walking straight: 122.5&deg; &rarr; 2.1&deg;. v2 without heading control (5): turn tracking 0 %, heading error 14.6&deg; &plusmn; 6.3&deg;.</p>
-<h3 id="e-robustness-train-on-every-robot-and-floor-it-may-meet"><span class="dim">E</span>Robustness<span class="sub">train on every robot and floor it may meet</span></h3>
-<p><b>8.</b> v1 trained one robot on one floor. v2 draws, for every robot and episode:</p>
-<table><thead><tr><th>quantity</th><th>v2 training distribution</th></tr></thead><tbody>
-<tr><td>ground friction \(\mu\)</td><td>\(\mathcal U[0.3,\ 1.2]\)</td></tr>
-<tr><td>mass added to the torso</td><td>\(\mathcal U[-0.2,\ 0.3]\) kg (robot: 2.35 kg)</td></tr>
-<tr><td>PD gains \(k_p\), \(k_d\)</td><td>each &times; \(\mathcal U[0.8,\ 1.2]\)</td></tr>
-<tr><td>motor strength \(\tau_\text{max}\)</td><td>&times; \(\mathcal U[0.85,\ 1.15]\)</td></tr>
-<tr><td>action latency</td><td>half the robots execute \(a_{t-1}\) instead of \(a_t\) (10 ms late)</td></tr>
-<tr><td>pushes</td><td>every 4 s, \(\Delta \mathbf v_{xy} \sim \mathcal U[-0.3,\ 0.3]^2\) m/s</td></tr>
-<tr><td>sensor noise, uniform</td><td>\(\omega\) &plusmn;0.2 rad/s, gravity &plusmn;0.05, \(q\) &plusmn;0.01 rad, \(\dot q\) &plusmn;1.5 rad/s</td></tr>
-<tr><td>initial joint angles</td><td>\(q_0\) &plusmn;0.05 rad</td></tr></tbody></table>
-<p>The actor sees only the noisy sensors (61 values per frame, 5 frames). The critic, used only during training, also sees the true torso velocity, the randomised parameters, the foot contacts and heights and the last push (76 values per frame). With this asymmetric actor-critic the value estimate is not blurred by what the actor cannot observe.</p>
-<p class="evidence"><i>Evidence.</i> Falls under pushes and low friction: 56 % &rarr; 0 %. v2 without randomisation (8): 13 % fall, mostly at the strongest pushes, while tracking on the clean floor is slightly better (speed error 10.7 %, turn tracking 85 %): that difference is the price of robustness.</p>
-<h3 id="f-training-pipeline-the-learner-must-see-correct-data"><span class="dim">F</span>Training pipeline<span class="sub">the learner must see correct data</span></h3>
-<p><b>9. Resets.</b> When any robot reset, v1 zeroed the previous-step buffers of every robot: torso velocity \(\mathbf v_{t-1}\), joint velocities, torques and foot contacts. Training runs \(N = 4096\) robots whose episodes of \(T = 1000\) steps start at random points, so about \(N/T = 4.1\) robots time out at every step, more with falls. A step without any reset has probability \(e^{-4.1} \approx 2\) %. At nearly every step, then, every robot computed its acceleration reward against \(\mathbf v_{t-1} = 0\):</p>
-<div class="eq">\[r_\text{acc} = \exp\big(-3 \lVert \mathbf v_{t-1} - \mathbf v_t \rVert\big)
-\quad \xrightarrow{\ \mathbf v_{t-1} = 0\ } \quad
-\exp\big(-3 \lVert \mathbf v_t \rVert\big),\]</div>
-<p>a penalty on walking speed instead of on acceleration. The air-time reward lost its foot-contact history in the same way, and the 5-frame observation history of a robot that reset kept four frames from its previous episode, often a fall. v2 clears these buffers for the robots that reset only, and fills their history with the first frame of the new episode.</p>
-<p><b>10. Exploration and the action clip.</b> PPO explores by sampling \(a \sim \mathcal N(\mu, \sigma^2)\), and the robot executes \(\mathrm{clip}(a, -c, c)\). v1 started at \(\sigma = 1 = c\) and was trained in two resumed runs; its released checkpoint has \(\bar\sigma = 5.9\) (mean over the 12 joints). With \(\sigma \gg c\) the executed action hardly depends on \(\mu\). Its sensitivity is the probability of landing inside the clip, which at \(\mu = 0\) is</p>
-<div class="eq">\[\frac{\partial\, \mathbb E\big[\mathrm{clip}(a, -c, c)\big]}{\partial \mu} = P\big(|a| &lt; c\big)
-= 2\,\Phi\!\Big(\frac{c}{\sigma}\Big) - 1 = 2\,\Phi\!\Big(\frac{1}{5.9}\Big) - 1 \approx 0.14,\]</div>
-<p>with \(\Phi\) the standard normal CDF: 86 % of exploratory actions hit the clip, which makes exploration bang-bang. Outputs beyond the clip change nothing, so nothing holds \(\mu\) inside it either: 89 % of v1's deterministic outputs lie beyond the clip. v2 bounds the actions explicitly,</p>
-<div class="eq">\[r_\text{action limit} = -\sum_j \max\big(|a_j| - c,\ 0\big)^2, \qquad c = 4,\]</div>
-<p>starts from \(\sigma = 0.5\) (0.125 rad at \(s = 0.25\)) with half the entropy bonus (0.01 &rarr; 0.005), updates on 4 mini-batches of 49,152 samples instead of 512 of 768, and trains one fixed configuration from scratch for 3000 iterations with three seeds. The released v2 policy ends at \(\bar\sigma = 0.33\) (0.08 rad).</p>
-<p class="evidence"><i>Evidence.</i> Actions beyond the clip: 89 % &rarr; 0 %. The three seeds agree closely (heading error 2.1&deg; &plusmn; 1.4&deg;, speed error 13.5 % &plusmn; 0.8 %).</p>
-<p><b>Takeaway.</b> Most of v1's problems were not in the learning algorithm. They sat in the robot model, the actuator and how the task was posed (A-D): fixing those turns speed tracking into walking. Randomisation (E) makes the walk survive a push, and a correct pipeline (F) makes the training trustworthy.</p>
-    <!-- fixes:end -->
-    </div>
-  </section>
-</div>
-<script>
-const MODES = {
-  walk: ["Walk", "0.15 m/s forward, heading held"], stand: ["Stand", "zero command"],
-  turn_left: ["Turn left", "0.1 m/s, +0.4 rad/s"], turn_right: ["Turn right", "0.1 m/s, -0.4 rad/s"],
-  push: ["Push recovery", "pushed sideways at 2 s and 4 s"],
-};
-const KEYS = { w: "walk", s: "stand", a: "turn_left", d: "turn_right", p: "push" };
-const video = document.getElementById("drive");
-function select(mode) {
-  document.querySelectorAll(".btn").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
-  video.src = `demo/clips/${mode}.mp4`; video.play();
-  document.getElementById("readout").innerHTML = `<b>${MODES[mode][0]}</b><br>${MODES[mode][1]}`;
-}
-document.querySelectorAll(".btn").forEach(b => b.addEventListener("click", () => select(b.dataset.mode)));
-document.addEventListener("keydown", e => { const m = KEYS[e.key.toLowerCase()]; if (m) select(m); });
-select("walk");
-
-fetch("demo/data.json").then(r => r.json()).then(data => {
-  // paths
-  const cv = document.getElementById("paths"), ctx = cv.getContext("2d"), scrub = document.getElementById("scrub");
-  const P = data.paths, all = [...P.v1, ...P.v2];
-  const xs = all.map(p => p[0]), ys = all.map(p => p[1]);
-  const pad = 0.25, x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad;
-  const s = Math.min(cv.width / (x1 - x0), cv.height / (y1 - y0));
-  const tx = x => (cv.width - s * (x1 - x0)) / 2 + (x - x0) * s, ty = y => cv.height - ((cv.height - s * (y1 - y0)) / 2 + (y - y0) * s);
-  function draw() {
-    const f = scrub.value / 1000;
-    ctx.clearRect(0, 0, cv.width, cv.height);
-    ctx.strokeStyle = "#1c2638"; ctx.lineWidth = 1;
-    for (let g = Math.ceil(x0 * 2) / 2; g < x1; g += 0.5) { ctx.beginPath(); ctx.moveTo(tx(g), 0); ctx.lineTo(tx(g), cv.height); ctx.stroke(); }
-    for (let g = Math.ceil(y0 * 2) / 2; g < y1; g += 0.5) { ctx.beginPath(); ctx.moveTo(0, ty(g)); ctx.lineTo(cv.width, ty(g)); ctx.stroke(); }
-    for (const [name, color] of [["v1", "#ee6677"], ["v2", "#66ccee"]]) {
-      const p = P[name], n = Math.max(2, Math.round(f * p.length));
-      ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.beginPath();
-      p.slice(0, n).forEach(([x, y], i) => i ? ctx.lineTo(tx(x), ty(y)) : ctx.moveTo(tx(x), ty(y))); ctx.stroke();
-      const [x, y] = p[n - 1]; ctx.fillStyle = "#ffc45c"; ctx.beginPath(); ctx.arc(tx(x), ty(y), 6, 0, 7); ctx.fill();
-    }
-    document.getElementById("pathinfo").textContent = `t = ${(f * data.path_seconds).toFixed(1)} s · grid 0.5 m`;
-  }
-  scrub.addEventListener("input", draw); draw();
-  let playing = true; cv.addEventListener("click", () => playing = !playing);
-  (function tick() { if (playing && +scrub.value < 1000) { scrub.value = +scrub.value + 4; draw(); } requestAnimationFrame(tick); })();
-  scrub.value = 0;
-
-  // heatmaps
-  const heat = document.getElementById("heat");
-  for (const name of ["v1", "v2"]) {
-    const r = data.robustness[name], card = document.createElement("div"); card.className = "card";
-    card.innerHTML = `<div style="margin-bottom:8px"><b>${name}</b> <span class="tag">mean fall rate ${(100 * r.mean).toFixed(0)} %</span></div>`;
-    const grid = document.createElement("div"); grid.className = "grid";
-    grid.style.gridTemplateColumns = `60px repeat(${r.pushes.length}, 1fr)`;
-    r.fall_rate.slice().reverse().forEach((row, ri) => {
-      const mu = r.frictions[r.frictions.length - 1 - ri];
-      grid.insertAdjacentHTML("beforeend", `<div class="axis" style="align-self:center">μ ${mu}</div>`);
-      row.forEach((v, j) => {
-        const c = `hsl(${(1 - v) * 130}, 70%, ${55 + 10 * (1 - v)}%)`;
-        grid.insertAdjacentHTML("beforeend", `<div class="cell" style="background:${c}" title="push ${r.pushes[j]} m/s, friction ${mu}: ${(100 * v).toFixed(0)} % fell">${(100 * v).toFixed(0)}</div>`);
-      });
-    });
-    grid.insertAdjacentHTML("beforeend", `<div></div>` + r.pushes.map(p => `<div class="axis">${p}</div>`).join(""));
-    card.appendChild(grid);
-    card.insertAdjacentHTML("beforeend", `<div class="axis" style="margin-top:6px">push (m/s) →</div>`);
-    heat.appendChild(card);
-  }
-
-});
-</script>
-</body>
+    <script type="module" src="demo/app.js"></script>
+  </body>
 </html>
