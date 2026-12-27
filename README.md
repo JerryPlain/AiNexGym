@@ -484,11 +484,11 @@ AiNexGym/
 If you use AiNexGym or build on its ideas, please cite it:
 
 ```bibtex
-@software{zhou2026ainexgym,
+@software{zhou2025ainexgym,
   author = {Zhou, Shijie},
   title = {{AiNexGym}: Reinforcement Learning for Humanoid Locomotion},
   url = {https://github.com/JerryPlain/AiNexGym},
-  year = {2026},
+  year = {2025},
 }
 ```
 
