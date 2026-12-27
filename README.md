@@ -14,10 +14,10 @@
 <a href="https://jerryplain.github.io/AiNexGym/"><img src="docs/assets/trailer.gif" width="100%" alt="AiNexGym trailer: 100 robots in Genesis, then one robot walking, turning, recovering from a push and standing"></a>
 
 <sub>100 robots run the same policy in one Genesis scene; the camera dives down to one of them as it walks, turns,
-takes a sideways push (2&times; slow motion) and stops. <a href="https://jerryplain.github.io/AiNexGym/">Full-resolution
+takes a sideways push (2&times; slow motion) and stops. <a href="docs/assets/trailer.mp4">Full-resolution
 video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
+**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; **[Explained video](https://jerryplain.github.io/AiNexGym/#video)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
 
 </div>
 
