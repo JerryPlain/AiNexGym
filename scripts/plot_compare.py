@@ -1,10 +1,12 @@
 #!/usr/bin/env python
-"""Figures of the controlled comparison (PDF + PNG) from ``scripts/compare.py`` output.
+"""Figures of the controlled tests (PDF + PNG) from ``scripts/compare.py`` output.
 
-    main        v1 against v2: top view of the 20 s straight-walk test and fall-rate heat maps over
-                push speed x ground friction
-    ablation    v2 and its ablations: heading error, speed-tracking error, fall rate and torque
-                saturation per variant, the straight-walk paths, and the fall rates that change
+    results     the policy (v2): top view of the 20 s straight walk, speed and turn rate asked against
+                measured, and fall rates over push speed x ground friction
+    ablation    the policy trained again without one group of design choices: heading error,
+                speed-tracking error, fall rate and torque saturation per variant, the straight-walk
+                paths, and the fall rates that change
+    main        v1 against v2 (docs/design-notes.md): straight-walk paths and fall rates
 
 Labels in the JSON are ``<group>`` or ``<group>/s<seed>``; seeds are averaged.
 
@@ -23,8 +25,9 @@ import numpy as np
 from ainexgym.viz import TYPE, WIDTH, C, apply_style, save
 
 GROUPS = ["v1", "v2", "v2-physics", "v2-task", "v2-heading", "v2-robust"]
-NAMES = {"v1": "v1", "v2": "v2", "v2-physics": "v2 $-$ physics", "v2-task": "v2 $-$ rewards",
-         "v2-heading": "v2 $-$ heading", "v2-robust": "v2 $-$ robustness"}
+NAMES = {"v1": "v1", "v2": "v2"}
+ABLATIONS = {"v2": "full design", "v2-physics": "robot, motors", "v2-task": "rewards", "v2-heading": "heading",
+             "v2-robust": "randomisation"}
 COLORS = {"v1": C["red"], "v2": C["ours"], "v2-physics": C["yellow"], "v2-task": C["purple"],
           "v2-heading": C["green"], "v2-robust": C["cyan"]}
 
@@ -57,7 +60,7 @@ def paths_panel(ax, G: dict, groups: list[str], title: str, legend: bool = True)
         for i, res in enumerate(G[g]):
             p = np.array(res["straight"]["path"])
             ax.plot(p[:, 0], p[:, 1], color=COLORS[g], lw=1.4 if g in ("v1", "v2") else 1.0,
-                    alpha=0.95 if i == 0 else 0.45, label=NAMES[g] if i == 0 else None)
+                    alpha=0.95 if i == 0 else 0.45, label=NAMES.get(g) if i == 0 else None)
     ax.plot(0, 0, "o", color=C["dark"], ms=3, zorder=5)
     ax.set_aspect("equal", adjustable="datalim")
     ax.set_xlabel("x (m)")
@@ -84,6 +87,42 @@ def heat_panel(ax, G: dict, g: str):
     return im, grid
 
 
+def asked_panel(ax, runs: list[dict], title: str, unit: str) -> None:
+    """Commanded against measured: one dot per seed, the mean as a line, the ideal dashed."""
+    x = np.array(sorted(runs[0]))
+    y = np.array([[r[k] for k in x] for r in runs])
+    pad = 0.08 * (x[-1] - x[0])
+    ax.plot([x[0] - pad, x[-1] + pad], [x[0] - pad, x[-1] + pad], "--", color=C["dark"], lw=0.8, label="ideal")
+    ax.plot(x, y.mean(0), color=C["ours"], label="measured")
+    ax.plot(np.tile(x, len(y)), y.ravel(), "o", ms=2.4, color=C["ours"], alpha=0.6)
+    ticks = x[::2] if len(x) > 3 else x
+    ax.set_xticks(ticks, [f"{v:g}".replace("-", "$-$") for v in ticks])
+    ax.set_xlabel(f"asked ({unit})")
+    ax.set_ylabel(f"measured ({unit})")
+    ax.set_title(title, loc="left")
+    ax.legend(loc="upper left", fontsize=TYPE["tiny"], handlelength=1.6)
+
+
+def fig_results(G: dict, out: Path) -> None:
+    """The policy on every test: straight walking, speed, turning, pushes on slippery floors."""
+    runs = G["v2"]
+    fig = plt.figure(figsize=(WIDTH["text"], 1.75))
+    gs = fig.add_gridspec(1, 4, width_ratios=[1.5, 1, 1, 1], wspace=0.55, left=0.06, right=0.99, bottom=0.22, top=0.88)
+    ax = fig.add_subplot(gs[0])
+    ax.plot([0, 3], [0, 0], "--", color=C["dark"], lw=0.8, label="ideal")
+    paths_panel(ax, {"v2": runs}, ["v2"], "(a) 20 s straight ahead", legend=False)
+    ax.legend(*[v[:1] for v in ax.get_legend_handles_labels()], loc="upper left", fontsize=TYPE["tiny"], handlelength=1.6)
+    asked_panel(fig.add_subplot(gs[1]), [{float(k): v["speed"] for k, v in r["tracking"].items()} for r in runs],
+                "(b) speed", "m/s")
+    asked_panel(fig.add_subplot(gs[2]), [{float(k): v for k, v in r["turning"].items()} for r in runs],
+                "(c) turning", "rad/s")
+    ax = fig.add_subplot(gs[3])
+    _, grid = heat_panel(ax, G, "v2")
+    ax.set_ylabel("ground friction")
+    ax.set_title(f"(d) falls: {100 * grid.mean():.0f} %", loc="left")
+    save(fig, out / "results")
+
+
 def fig_main(G: dict, out: Path) -> None:
     """v1 against v2: straight-walk paths and fall rates under pushes and low friction."""
     fig = plt.figure(figsize=(WIDTH["text"], 1.95))
@@ -101,7 +140,7 @@ def fig_main(G: dict, out: Path) -> None:
 
 
 def fig_ablation(G: dict, out: Path) -> None:
-    """v2 and its ablations: paths, the scorecard and the fall rates that change."""
+    """The policy and its ablations: the scorecard, the paths and the fall rates that change."""
     groups = [g for g in GROUPS[1:] if g in G]
     fig = plt.figure(figsize=(WIDTH["text"], 4.1))
     top = fig.add_gridspec(1, 4, left=0.07, right=0.985, bottom=0.62, top=0.94, wspace=0.42)
@@ -114,7 +153,7 @@ def fig_ablation(G: dict, out: Path) -> None:
             ax.bar(i, np.nanmean(vals), color=COLORS[g], width=0.7, alpha=0.9)
             ax.plot(np.full(len(vals), i) + np.linspace(-0.12, 0.12, len(vals)), vals, "o", ms=2.2,
                     color=C["dark"], alpha=0.7)
-        ax.set_xticks(range(len(groups)), [NAMES[g].replace("v2 $-$ ", "$-$") for g in groups],
+        ax.set_xticks(range(len(groups)), [ABLATIONS[g] if g == "v2" else f"$-$ {ABLATIONS[g]}" for g in groups],
                       rotation=40, ha="right", fontsize=TYPE["tiny"])
         ax.set_title(f"({'abcd'[k]}) {title}", loc="left", fontsize=TYPE["small"])
         ax.set_ylim(bottom=0)
@@ -124,7 +163,8 @@ def fig_ablation(G: dict, out: Path) -> None:
     for k, g in enumerate(("v2-physics", "v2-robust")):
         ax = fig.add_subplot(bottom[k + 1])
         im, grid = heat_panel(ax, G, g)
-        ax.set_title(f"({'fg'[k]}) {NAMES[g]} falls: {100 * grid.mean():.0f} %", loc="left", fontsize=TYPE["small"])
+        ax.set_title(f"({'fg'[k]}) $-$ {ABLATIONS[g]}: {100 * grid.mean():.0f} % fall", loc="left",
+                     fontsize=TYPE["small"])
         if k == 0:
             ax.set_ylabel("ground friction")
     cax = fig.add_axes([0.935, 0.08, 0.012, 0.35])
@@ -139,9 +179,10 @@ def main() -> None:
     args = ap.parse_args()
     apply_style()
     G = grouped(json.loads(args.results.read_text()))
-    fig_main(G, args.out)
+    fig_results(G, args.out)
     fig_ablation(G, args.out)
-    print(f"wrote {args.out}/compare_*.pdf / .png")
+    fig_main(G, args.out)
+    print(f"wrote {args.out}/results, compare_ablation and compare_main (.pdf / .png)")
 
 
 if __name__ == "__main__":

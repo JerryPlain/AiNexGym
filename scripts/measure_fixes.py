@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Measure what the README section "What changed from v1 to v2" quotes, for v1 or v2.
+"""Measure what docs/design-notes.md quotes, for v1 or v2.
 
     rest       the robot standing on its default pose with a zero action for 1 s: torso height and
                every link with a contact force above 1 N (v1: the hidden hip links push on each other)

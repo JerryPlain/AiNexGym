@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Everything the demo page needs (``docs/index.html``), into ``docs/demo/data``.
 
-The page runs the released v2 policy live, in MuJoCo compiled to WebAssembly: an engine the policy
-was never trained in. Beside it, v1 and v2 are replayed as recorded in Genesis.
+The page runs the released policy live, in MuJoCo compiled to WebAssembly: an engine the policy
+was never trained in. Below it, three walks of the same policy are replayed as recorded in Genesis.
 
     robot.xml        the v2 robot as MJCF, converted from ``ainex_v2.urdf``: same kinematics, masses,
                      joint limits and foot boxes, the joint armature (0.1) that Genesis gives a URDF,
@@ -10,8 +10,8 @@ was never trained in. Beside it, v1 and v2 are replayed as recorded in Genesis.
                      MuJoCo's default pyramid the feet creep on low friction, which Genesis does not)
     robot.bin.gz     the visual meshes, decimated; the actor network (half precision); the recordings
     robot.json       where everything is in it
-    recordings       20 s of "walk straight at 0.15 m/s" for both policies, each in its own simulator,
-                     with the outer heading loop of ``compare.py``
+    recordings       11 s at 0.15 m/s for each of three commands: turn left at 0.4 rad/s, straight ahead
+                     (with the outer heading loop of ``compare.py``), and turn right at 0.4 rad/s
 
     python scripts/export_web_demo.py                # export
     python scripts/export_web_demo.py --check        # and walk, turn and push the MJCF robot in MuJoCo
@@ -34,6 +34,7 @@ from ainexgym.policy import checkpoint_for
 
 MESHES = URDF_DIR.parent / "meshes"
 UPPER = [n for n in ALL_JOINTS if n not in LEG_JOINTS]
+WALKS = {"left": 0.4, "ahead": None, "right": -0.4}     # yaw rate asked for (rad/s); None holds the heading
 
 
 def fmt(v) -> str:
@@ -44,10 +45,10 @@ def vec(s: str) -> np.ndarray:
     return np.array([float(x) for x in s.split()])
 
 
-def home(variant: str) -> dict:
-    """The joint angles at reset: the arms out, the legs in the variant's default stance."""
+def home() -> dict:
+    """The joint angles at reset: the arms out, the legs in the default stance."""
     q = dict(zip(ALL_JOINTS, HOME_POSE))
-    q.update(task_configs(variant)[0]["default_joint_angles"])
+    q.update(task_configs("v2")[0]["default_joint_angles"])
     return q
 
 
@@ -160,39 +161,42 @@ class Pack:
                 "i": self.put(np.asarray(m.faces).astype("<u2" if wide == 2 else "<u4"))}
 
 
-def record(variant: str, seconds: float, vx: float = 0.15) -> np.ndarray:
-    """(x, y, z, qw, qx, qy, qz, 12 leg angles) at 50 Hz, walking straight with the heading loop."""
+def record(seconds: float, vx: float = 0.15) -> dict:
+    """One robot per command, side by side in one scene: for each of ``WALKS``,
+    (x, y, z, qw, qx, qy, qz, 12 leg angles) at 50 Hz."""
     import genesis as gs
 
     from ainexgym.env import AinexEnv
     from ainexgym.policy import hold_heading, load_policy, run_configs
 
-    if not getattr(gs, "_initialized", False):
-        gs.init(logging_level="warning", backend=gs.cpu)
-    env = AinexEnv(1, *run_configs(variant, vx), device="cpu")
+    gs.init(logging_level="warning", backend=gs.cpu)
+    env = AinexEnv(len(WALKS), *run_configs("v2", vx), device="cpu")
     env.max_episode_length = 10**9
-    policy = load_policy(env, checkpoint_for(variant))
+    policy = load_policy(env, checkpoint_for("v2"))
     obs, _ = env.reset()
     out = []
     for k in range(int(seconds / env.dt)):
         hold_heading(env)
+        for i, turn in enumerate(WALKS.values()):
+            if turn is not None:
+                env.commands[i, 2] = turn
         obs, _, _, done, _ = env.step(policy(obs))
-        if bool(done[0]):
-            raise SystemExit(f"{variant} fell at {k * env.dt:.1f} s")
+        if bool(done.any()):
+            raise SystemExit(f"a robot fell at {k * env.dt:.1f} s")
         if k % 2 == 0:
-            out.append(np.concatenate([env.base_pos[0].numpy(), env.base_quat[0].numpy(), env.dof_pos[0].numpy()]))
-    return np.array(out, np.float32)
+            out.append(torch.cat([env.base_pos, env.base_quat, env.dof_pos], 1).numpy().copy())
+    return {name: np.array(out, np.float32)[:, i] for i, name in enumerate(WALKS)}
 
 
 # ------------------------------------------------------------------------------- the check
 def check(xml: str, actor, seconds: float = 10.0) -> None:
-    """The control loop of ``docs/demo/walker.js`` in Python: does v2 transfer to MuJoCo?"""
+    """The control loop of ``docs/demo/walker.js`` in Python: does the policy transfer to MuJoCo?"""
     import mujoco
 
     m = mujoco.MjModel.from_xml_string(xml)
     d = mujoco.MjData(m)
     env, obs_cfg, reward, _ = task_configs("v2")
-    q_home = home("v2")
+    q_home = home()
     ids = [m.joint(n).id for n in LEG_JOINTS]
     qa, va = m.jnt_qposadr[ids], m.jnt_dofadr[ids]
     q0 = np.array([q_home[n] for n in LEG_JOINTS])
@@ -263,7 +267,7 @@ def check(xml: str, actor, seconds: float = 10.0) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path("docs/demo/data"))
-    ap.add_argument("--seconds", type=float, default=20.0, help="length of the recordings")
+    ap.add_argument("--seconds", type=float, default=11.0, help="length of the recordings")
     ap.add_argument("--triangles", type=int, default=2600, help="at most this many per link")
     ap.add_argument("--check", action="store_true", help="also test the robot in MuJoCo (pip install mujoco)")
     args = ap.parse_args()
@@ -277,17 +281,16 @@ def main() -> None:
     pack = Pack()
     links, _ = read_urdf(URDF_DIR / "ainex_v2.urdf")
     out = {"joints": ALL_JOINTS, "legs": LEG_JOINTS, "stance": [bent_stance()[n] for n in LEG_JOINTS],
-           "home": {v: [home(v)[n] for n in ALL_JOINTS] for v in ("v1", "v2")}, "meshes": {}, "net": [], "runs": {}}
+           "home": [home()[n] for n in ALL_JOINTS], "meshes": {}, "net": [], "runs": {}}
     for name, ln in links.items():
         visual = ln.find("visual/geometry/mesh")
         if visual is not None:
             out["meshes"][name] = pack.mesh(MESHES / Path(visual.get("filename")).name, args.triangles)
     for w, b in actor:
         out["net"].append({"shape": list(w.shape), "w": pack.put(w.astype("<f2")), "b": pack.put(b.astype("<f4"))})
-    for v in ("v1", "v2"):
-        rec = record(v, args.seconds)
-        out["runs"][v] = {"n": len(rec), "hz": 50, "at": pack.put(rec.astype("<f4"))}
-        print(f"  {v}: {args.seconds:.0f} s, from (0, 0) to ({rec[-1, 0]:.2f}, {rec[-1, 1]:.2f}) m")
+    for name, rec in record(args.seconds).items():
+        out["runs"][name] = {"n": len(rec), "hz": 50, "at": pack.put(rec.astype("<f4"))}
+        print(f"  {name}: {args.seconds:.0f} s, from (0, 0) to ({rec[-1, 0]:.2f}, {rec[-1, 1]:.2f}) m")
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "robot.xml").write_text(xml)
     (args.out / "robot.bin.gz").write_bytes(gzip.compress(b"".join(pack.chunks), 9, mtime=0))

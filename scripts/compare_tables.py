@@ -1,8 +1,9 @@
 #!/usr/bin/env python
-"""Markdown tables of the controlled comparison (``scripts/compare.py`` output), as in the README.
+"""Markdown tables of the controlled tests (``scripts/compare.py`` output).
 
-    main       v1 against v2 on every test, v2 as mean +- std over its seeds
-    ablation   v2 and each v2 ablation on the headline metrics
+    results    the policy (v2) on every test, mean +- std over its seeds (README)
+    ablation   the policy trained again without one group of design choices (README)
+    main       v1 against v2 on every test (docs/design-notes.md)
 
     python scripts/compare_tables.py docs/data/compare.json
 """
@@ -16,9 +17,10 @@ from pathlib import Path
 import numpy as np
 
 GROUPS = ["v1", "v2", "v2-physics", "v2-task", "v2-heading", "v2-robust"]
-ABLATION_NAMES = {"v2": "**v2** (all fixes)", "v2-physics": "v2 without the physics fixes (1-3)",
-                  "v2-task": "v2 without the reward / command fixes (4-7)",
-                  "v2-heading": "v2 without heading control (5)", "v2-robust": "v2 without domain randomisation (8)"}
+ABLATION_NAMES = {"v2": "**full design**", "v2-physics": "without the robot and motor model (A, B)",
+                  "v2-task": "without the reward and command design (C, D)",
+                  "v2-heading": "without turning and heading commands (D)",
+                  "v2-robust": "without randomisation (E)"}
 
 
 def turn_tracking(res: dict) -> float:
@@ -80,6 +82,19 @@ def main() -> None:
     G = grouped(json.loads(args.results.read_text()))
     arrow = {"lower": "&darr;", "higher": "&uarr;"}
 
+    print("| test | result |\n|---|:---:|")
+    for name, unit, fn, _, fmt in METRICS:
+        print(f"| {name}{f' ({unit})' if unit else ''} | {cell([fn(r) for r in G['v2']], fmt)} |")
+    print()
+
+    cols = [METRICS[i] for i in ABLATION_METRICS]
+    heads = [f"{h} {arrow[METRICS[i][3]]}" for i, h in ABLATION_METRICS.items()]
+    print("| trained | " + " | ".join(heads) + " |")
+    print("|---|" + ":---:|" * len(cols))
+    for g in [g for g in GROUPS[1:] if g in G]:
+        print(f"| {ABLATION_NAMES[g]} | " + " | ".join(cell([fn(r) for r in G[g]], fmt) for _, _, fn, _, fmt in cols) + " |")
+    print()
+
     print("| test | v1 | v2 |\n|---|:---:|:---:|")
     for name, unit, fn, better, fmt in METRICS:
         v1, v2 = [fn(r) for r in G["v1"]], [fn(r) for r in G["v2"]]
@@ -89,14 +104,6 @@ def main() -> None:
         c1, c2 = (c1, f"**{c2}**") if win else (f"**{c1}**", c2)
         label = f"{name} ({unit}) {arrow[better]}" if unit else f"{name} {arrow[better]}"
         print(f"| {label} | {c1} | {c2} |")
-
-    print()
-    cols = [METRICS[i] for i in ABLATION_METRICS]
-    heads = [f"{h} {arrow[METRICS[i][3]]}" for i, h in ABLATION_METRICS.items()]
-    print("| variant | " + " | ".join(heads) + " |")
-    print("|---|" + ":---:|" * len(cols))
-    for g in [g for g in GROUPS[1:] if g in G]:
-        print(f"| {ABLATION_NAMES[g]} | " + " | ".join(cell([fn(r) for r in G[g]], fmt) for _, _, fn, _, fmt in cols) + " |")
 
 
 if __name__ == "__main__":

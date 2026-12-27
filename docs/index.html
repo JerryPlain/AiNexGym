@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>AiNexGym: Reinforcement Learning for Humanoid Locomotion</title>
+    <title>AiNexGym: Reinforcement Learning for Robust and Steerable Humanoid Walking</title>
     <meta name="description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
-    <meta property="og:title" content="AiNexGym: Reinforcement Learning for Humanoid Locomotion" />
+    <meta property="og:title" content="AiNexGym: Reinforcement Learning for Robust and Steerable Humanoid Walking" />
     <meta property="og:description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
     <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" />
     <meta name="theme-color" content="#0e141c" />
@@ -13,15 +13,15 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
-    <link rel="stylesheet" href="demo/showcase.css?v=f50ee1957b" />
-    <link rel="stylesheet" href="demo/demo.css?v=f50ee1957b" />
+    <link rel="stylesheet" href="demo/showcase.css?v=50fca1b0fe" />
+    <link rel="stylesheet" href="demo/demo.css?v=50fca1b0fe" />
     <script type="importmap">
       {
         "imports": {
           "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
           "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/",
-          "./demo/stage.js": "./demo/stage.js?v=f50ee1957b",
-          "./demo/walker.js": "./demo/walker.js?v=f50ee1957b",
+          "./demo/stage.js": "./demo/stage.js?v=50fca1b0fe",
+          "./demo/walker.js": "./demo/walker.js?v=50fca1b0fe",
           "mujoco": "https://cdn.jsdelivr.net/npm/@mujoco/mujoco@4.2.0/mujoco.js"
         }
       }
@@ -47,15 +47,15 @@
           <dl class="story">
             <div>
               <dt>Why</dt>
-              <dd>Reinforcement learning can get a humanoid moving without getting it to walk well. The first policy here <b>went in circles</b>, on knees bent backwards, and slipped over.</dd>
+              <dd>A small humanoid tips over easily. A walk is only useful if the robot <b>goes where it is told</b> and stays on its feet when a push or a slippery floor surprises it.</dd>
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Find out why. Trace every failure to its cause in the robot model, the motors, the rewards or the training, then <b>measure what each fix is worth</b>.</dd>
+              <dd>Train one network, in simulation, that <b>walks, turns and stands on command</b>, and measure which design choices make that possible.</dd>
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd><b>Ten fixes later it goes where it is told.</b> It keeps its heading, turns on command, and did not fall once in the push and slip tests.</dd>
+              <dd><b>No falls in 1200 test walks</b>, with pushes and on slippery floors. After 20 seconds of walking straight, the robot is 2&deg; off its heading.</dd>
             </div>
           </dl>
         </div>
@@ -75,39 +75,41 @@
         </div>
 
         <section class="part">
-          <h2>The same request, before and after the fixes</h2>
-          <p class="part__line">&ldquo;Walk straight ahead.&rdquo; <b class="other">The first policy</b> circles on the spot. <b class="ours">The final one</b> follows the line.</p>
-          <div class="stage stage--wide" id="race" data-label="Both policies walking side by side; drag to turn">
+          <h2>One policy, three commands</h2>
+          <p class="part__line">The same network is told to turn left, walk straight and turn right. Dashed is the path it was asked for, <b class="ours">blue</b> the path it walked.</p>
+          <div class="stage stage--wide" id="walks" data-label="Three robots walking: one turns left, one goes straight, one turns right; drag to look around">
             <p class="stage__wait">Loading the recordings</p>
           </div>
           <div class="run">
-            <input type="range" id="race-time" min="0" max="999" value="0" step="any" aria-label="Time" />
-            <output id="race-s">0 s</output>
+            <input type="range" id="walks-time" min="0" max="999" value="0" step="any" aria-label="Time" />
+            <output id="walks-s">0 s</output>
           </div>
         </section>
 
         <section class="part">
-          <h2>What ten fixes bought</h2>
+          <h2>What each design choice is worth</h2>
+          <p class="part__line">The policy is trained again without one of them at a time, then takes the same tests.</p>
           <div class="duels">
             <div class="duel">
-              <h3>Falls when pushed or on slippery floors <span>(lower is better)</span></h3>
-              <p class="ours"><b>0<small>%</small></b><em>final</em><i style="--v: 0.6"></i></p>
-              <p class="other"><b>56<small>%</small></b><em>first</em><i style="--v: 56"></i></p>
+              <h3><b>Random floors and pushes in training</b><br />Falls when pushed or on slippery floors<br /><span>lower is better</span></h3>
+              <p class="ours"><b>0<small>%</small></b><em>with</em><i style="--v: 0.6"></i></p>
+              <p class="other"><b>13<small>%</small></b><em>without</em><i style="--v: 13"></i></p>
             </div>
             <div class="duel">
-              <h3>Off course after 20 s of walking <span>(lower is better)</span></h3>
-              <p class="ours"><b>2<small>&deg;</small></b><em>final</em><i style="--v: 1.4"></i></p>
-              <p class="other"><b>123<small>&deg;</small></b><em>first</em><i style="--v: 82"></i></p>
+              <h3><b>Rewards and commands made for turning</b><br />Turn rate reached, of what is asked<br /><span>higher is better</span></h3>
+              <p class="ours"><b>76<small>%</small></b><em>with</em><i style="--v: 76"></i></p>
+              <p class="other"><b>3<small>%</small></b><em>without</em><i style="--v: 3"></i></p>
             </div>
             <div class="duel">
-              <h3>Energy to cover the same ground <span>(lower is better)</span></h3>
-              <p class="ours"><b>5.8</b><em>final</em><i style="--v: 32"></i></p>
-              <p class="other"><b>15.7</b><em>first</em><i style="--v: 87"></i></p>
+              <h3><b>A realistic robot and motor model</b><br />Energy to cover the same ground<br /><span>lower is better</span></h3>
+              <p class="ours"><b>5.8</b><em>with</em><i style="--v: 32"></i></p>
+              <p class="other"><b>17.0</b><em>without</em><i style="--v: 94"></i></p>
             </div>
           </div>
           <p class="fine">
-            Measured in the training simulator: falls over 400 robots, at five push strengths and five floor frictions; energy as cost of transport. The final
-            policy gave up some accuracy in speed, 13.5 % off against 8.5 %. <a href="https://github.com/JerryPlain/AiNexGym#what-changed-from-v1-to-v2">Each fix, explained</a>
+            Measured in the training simulator, each number the mean of three trainings: falls over 400 robots per training, at five push strengths and five floor
+            frictions; energy as cost of transport. The robot walks 13.5 % off the speed it is asked for, against 10.7 % without the random floors and pushes: robustness
+            has a price. <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">Each choice, explained</a>
           </p>
         </section>
 
@@ -149,6 +151,6 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=f50ee1957b"></script>
+    <script type="module" src="demo/app.js?v=50fca1b0fe"></script>
   </body>
 </html>

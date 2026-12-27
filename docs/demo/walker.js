@@ -63,7 +63,7 @@ export class Walker {
     this.bodies = bodies; // body i + 1 in MuJoCo, after the world
     this.at = Object.fromEntries(joints.map((n, i) => [n, i]));
     this.legs = meta.legs.map((n) => this.at[n]);
-    this.holds = motors.slice(12).map((n) => meta.home.v2[meta.joints.indexOf(n)]);
+    this.holds = motors.slice(12).map((n) => meta.home[meta.joints.indexOf(n)]);
     this.q0 = Float64Array.from(meta.stance);
     this.command = [0, 0, 0]; // forward m/s, sideways m/s, turn rad/s
     this.hold = true; // keep the heading while no turn is asked for
@@ -77,7 +77,7 @@ export class Walker {
     const { mj, model, data, meta } = this;
     mj.mj_resetData(model, data);
     const q = data.qpos;
-    meta.joints.forEach((n, i) => (q[7 + this.at[n]] = meta.home.v2[i]));
+    meta.joints.forEach((n, i) => (q[7 + this.at[n]] = meta.home[i]));
     q[2] = 0.228;
     const u = data.ctrl;
     this.holds.forEach((v, i) => (u[12 + i] = v));

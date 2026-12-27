@@ -1,6 +1,6 @@
 // AiNexGym: the trained policy, live. The first stage runs it in MuJoCo
-// (walker.js) and hands it to the visitor; the second replays the first and
-// the second policy side by side, as recorded in Genesis.
+// (walker.js) and hands it to the visitor; the second replays three walks of the
+// same policy, one per command, as recorded in Genesis.
 import * as THREE from "three";
 import loadMujoco from "mujoco";
 import { Policy, Walker } from "./walker.js";
@@ -9,23 +9,23 @@ import { bytes, createStage, fail, reduced, unpackMesh } from "./stage.js";
 const $ = (id) => document.getElementById(id);
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const BLUE = 0x6fabec;
-const CORAL = 0xf08394;
 const DARK = /hip_yaw|hip_roll|el_pitch|sho_pitch|ank_pitch|head_pan/; // the servo brackets
 const ICE = [new THREE.Color(1, 1, 1), new THREE.Color(1.34, 1.5, 1.62)]; // the floor, dry and slippery
 
+const version = new URL(import.meta.url).search; // the data goes with this file
 try {
   const [meta, xml, bin, mujoco] = await Promise.all([
-    fetch("demo/data/robot.json").then((r) => r.json()),
-    fetch("demo/data/robot.xml").then((r) => r.text()),
-    bytes("demo/data/robot.bin.gz"),
+    fetch(`demo/data/robot.json${version}`).then((r) => r.json()),
+    fetch(`demo/data/robot.xml${version}`).then((r) => r.text()),
+    bytes(`demo/data/robot.bin.gz${version}`),
     loadMujoco(),
   ]);
   const geometry = Object.fromEntries(Object.entries(meta.meshes).map(([k, m]) => [k, unpackMesh(bin, m)]));
   drive(meta, xml, bin, mujoco, geometry);
-  compare(meta, xml, bin, mujoco, geometry);
+  replay(meta, xml, bin, mujoco, geometry);
 } catch (err) {
   fail($("stage"), err);
-  fail($("race"), err);
+  fail($("walks"), err);
 }
 
 // the robot's 24 links, each following its MuJoCo body
@@ -321,24 +321,26 @@ function drive(meta, xml, bin, mujoco, geometry) {
   });
 }
 
-// ================================================================ act two: the same request, twice
-function compare(meta, xml, bin, mujoco, geometry) {
-  const box = $("race");
+// ================================================================ act two: one policy, three commands
+function replay(meta, xml, bin, mujoco, geometry) {
+  const box = $("walks");
   const model = mujoco.MjModel.from_xml_string(xml);
   const data = new mujoco.MjData(model);
-  // from the side on a wide screen; on a narrow one from behind the start, down both lanes
+  // from behind the start, so that left is left; from higher up on a narrow screen
   const narrow = box.clientWidth / box.clientHeight < 1.4;
-  const view = narrow ? { position: [-1.85, -0.3, 1.45], target: [1.05, 0.04, 0.0], fov: 34, aspect: 0.9 } : { position: [1.0, -2.72, 1.16], target: [1.3, 0.04, 0.1], fov: 26.5, aspect: 2.2 };
-  const stage = createStage(box, { ...view, shadow: 2.0, distance: [1, 6], light: [0.4, -1.5, 2.1] });
+  const view = narrow ? { position: [-2.9, 0.05, 1.95], target: [0.3, 0.05, 0.04], fov: 47, aspect: 0.9 } : { position: [-2.3, -0.3, 1.2], target: [0.4, 0.06, 0.09], fov: 25, aspect: 2.2 };
+  const stage = createStage(box, { ...view, shadow: 2.0, distance: [1, 6], light: [-0.9, -1.3, 2.2] });
   const { scene } = stage;
-  stage.floor({ square: 0.25, radius: 4.2, centre: [1.25, 0] });
+  stage.floor({ square: 0.25, radius: 4.2, centre: [0.4, 0] });
   const bodies = [...new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("worldbody body")].map((b) => b.getAttribute("name"));
   const order = [...new DOMParser().parseFromString(xml, "text/xml").querySelectorAll("worldbody joint")].map((j) => j.getAttribute("name"));
 
-  // where the request leads: straight ahead, 3 m in 20 s
-  const runs = { v1: { y: -0.34, color: CORAL }, v2: { y: 0.42, color: BLUE } };
+  // the lanes, and the path each command asks for at 0.15 m/s
+  const SPEED = 0.15;
+  const lane = narrow ? 0.27 : 0.36;
+  const runs = { left: { y: lane, turn: 0.4 }, ahead: { y: 0, turn: 0 }, right: { y: -lane, turn: -0.4 } };
   for (const [k, r] of Object.entries(runs)) {
-    const { n, at } = meta.runs[k];
+    const { n, at, hz } = meta.runs[k];
     r.n = n;
     r.rec = new Float32Array(bin, at, 19 * n);
     r.mid = (i) => {
@@ -349,20 +351,18 @@ function compare(meta, xml, bin, mujoco, geometry) {
       for (let j = i - w; j <= i + w; j++) (x += r.rec[19 * j]), (y += r.rec[19 * j + 1]);
       return [x / (2 * w + 1), y / (2 * w + 1) + r.y];
     };
-    r.bot = robot(scene, geometry, bodies, r.color);
-    r.trace = trace(scene, r.color);
-    const guide = new THREE.Line(
-      new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, r.y, 0.001), new THREE.Vector3(3, r.y, 0.001)]),
-      new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.035, gapSize: 0.035, transparent: true, opacity: 0.4 }),
-    );
+    r.bot = robot(scene, geometry, bodies, BLUE);
+    r.trace = trace(scene, BLUE);
+    const asked = Array.from({ length: 121 }, (_, i) => {
+      const t = (i / 120) * (n / hz);
+      const a = r.turn * t;
+      return r.turn ? new THREE.Vector3((SPEED / r.turn) * Math.sin(a), r.y + (SPEED / r.turn) * (1 - Math.cos(a)), 0.001) : new THREE.Vector3(SPEED * t, r.y, 0.001);
+    });
+    const guide = new THREE.Line(new THREE.BufferGeometry().setFromPoints(asked), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.035, gapSize: 0.035, transparent: true, opacity: 0.6 }));
     guide.computeLineDistances();
     scene.add(guide);
-    const flag = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.06, 48), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5 }));
-    flag.position.set(3.06, r.y, 0.001);
-    scene.add(flag);
   }
-  function show(key, x) {
-    const r = runs[key];
+  function show(r, x) {
     const i = Math.min(r.n - 2, Math.floor(x));
     const t = Math.min(1, x - i);
     const a = r.rec.subarray(19 * i, 19 * i + 19);
@@ -374,17 +374,18 @@ function compare(meta, xml, bin, mujoco, geometry) {
     const w = [3, 4, 5, 6].map((j) => a[j] + (s * b[j] - a[j]) * t);
     const len = Math.hypot(...w);
     w.forEach((v, j) => (q[3 + j] = v / len));
-    meta.joints.forEach((n, j) => (q[7 + order.indexOf(n)] = meta.home[key][j]));
+    meta.joints.forEach((n, j) => (q[7 + order.indexOf(n)] = meta.home[j]));
     meta.legs.forEach((n, j) => (q[7 + order.indexOf(n)] = mix(7 + j)));
     mujoco.mj_kinematics(model, data);
     r.bot.pose(data, 0, r.y);
   }
-  const bar = $("race-time");
+  const bar = $("walks-time");
   let t = 0;
   let drawn = -1;
   let hold = 0;
   let playing = !reduced;
-  const N = runs.v1.n - 1;
+  const all = Object.values(runs);
+  const N = runs.ahead.n - 1;
   bar.max = N;
   bar.addEventListener("input", () => {
     t = +bar.value;
@@ -396,18 +397,17 @@ function compare(meta, xml, bin, mujoco, geometry) {
       if (t >= N) {
         hold += dt;
         if (hold > 2.2) t = hold = 0;
-      } else t = Math.min(N, t + dt * 50 * 2); // twice real time
+      } else t = Math.min(N, t + dt * 50); // real time
       bar.value = t;
     }
     bar.style.setProperty("--at", `${(100 * t) / N}%`);
     if (t < drawn) {
       drawn = -1;
-      for (const r of Object.values(runs)) r.trace.clear();
+      for (const r of all) r.trace.clear();
     }
-    for (const r of Object.values(runs)) for (let i = drawn + 1; i <= t; i += 4) r.trace.add(...r.mid(i), 0.008);
+    for (const r of all) for (let i = drawn + 1; i <= t; i += 4) r.trace.add(...r.mid(i), 0.008);
     drawn = Math.floor(t);
-    show("v1", t);
-    show("v2", t);
-    $("race-s").textContent = `${Math.floor(t / 50)} s`;
+    for (const r of all) show(r, t);
+    $("walks-s").textContent = `${Math.round(t / 50)} s`;
   });
 }
