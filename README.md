@@ -172,6 +172,10 @@ called `v2`; `v1` is an earlier version that serves as a baseline in the [design
 
 ## How it works
 
+The policy learns with PPO as an asymmetric actor-critic under domain randomisation, and a PD controller turns its
+target angles into torques. The [demo page](https://jerryplain.github.io/AiNexGym/#how) explains each part with
+pictures and formulas.
+
 | | |
 |---|---|
 | **Action** | 12 leg-joint position offsets (scale 0.25 rad, clipped at 4) around a bent default stance; explicit PD in torque mode, k<sub>p</sub> 30, k<sub>d</sub> 1, &plusmn;4 N&middot;m, physics at 200 Hz, control at 100 Hz; arms and head hold a fixed pose |

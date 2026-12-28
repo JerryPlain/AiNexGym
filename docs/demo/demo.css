@@ -80,6 +80,61 @@
   height: clamp(340px, 52vh, 560px);
   margin-top: 34px;
 }
+/* how it works: a picture and its explanation, row by row */
+.how {
+  display: grid;
+  gap: 72px;
+  margin-top: 44px;
+}
+.how article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  gap: 28px 72px;
+  align-items: center;
+}
+.how article > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.how h3 {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.how p {
+  margin: 0 0 12px;
+  max-width: 35em;
+  text-wrap: pretty;
+}
+.how b {
+  font-weight: 600;
+  color: var(--c, var(--ink));
+}
+.how .eq {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 20px 0 0 -5px;
+}
+.how .signs {
+  margin: 10px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.how .signs i {
+  color: var(--text);
+}
+.how .signs sub {
+  font-size: 0.75em;
+  line-height: 0;
+}
+#how .fine {
+  margin-top: 44px;
+}
 .run {
   display: flex;
   align-items: center;
@@ -127,6 +182,17 @@
   text-align: right;
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--text);
+}
+@media (max-width: 860px) {
+  .how {
+    gap: 56px;
+  }
+  .how article {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .how article > img {
+    max-width: 520px;
+  }
 }
 @media (max-width: 760px) {
   .stick {
