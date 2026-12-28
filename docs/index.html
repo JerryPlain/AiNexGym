@@ -79,7 +79,7 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=d727c1a5" src="assets/explained.mp4?v=d727c1a5"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=63093a2a" src="assets/explained.mp4?v=63093a2a"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
@@ -92,8 +92,9 @@
               <img src="assets/how-policy.webp" width="900" height="640" loading="lazy" alt="The walking robot with two lines at its right hip: where the thigh is, and where the policy wants it. Next to it, the target and the angle of this joint over one second, and the torque between them, never above 4 newton metres." />
               <div>
                 <h3>The policy and the PD controller</h3>
+                <p>Floors differ, motors are not exact, and sometimes somebody bumps into the robot. Nobody can write rules for all of that, so it has to learn.</p>
                 <p>100 times a second, a neural network, the <b>policy</b>, reads how the body leans and turns, where the joints are, the command, and a clock that beats the steps. It answers with a <b style="--c: var(--ours)">target angle</b> for each of the 12 leg joints.</p>
-                <p>A <b>PD controller</b> turns every target into a <b style="--c: var(--gold)">torque</b>. Like a spring, it pulls the joint to its target. Like a damper, it brakes it.</p>
+                <p>A <b>PD controller</b> turns every target into a <b style="--c: var(--gold)">torque</b>. Like a spring, it pulls the joint to its target. Like a damper, it brakes it. So a small mistake of the network stays small.</p>
                 <img class="eq" src="assets/eq-pd.svg" width="259" height="40" alt="The torque tau equals k p times the target angle q star minus the angle q, minus k d times the speed of the joint." />
                 <p class="signs"><i>q</i>* is the target, <i>q</i> the angle, <i>k<sub>p</sub></i>&nbsp;=&nbsp;30&nbsp;N&middot;m/rad the spring and <i>k<sub>d</sub></i>&nbsp;=&nbsp;1&nbsp;N&middot;m&middot;s/rad the damper.</p>
               </div>
@@ -102,7 +103,7 @@
               <img src="assets/how-reward.webp" width="900" height="690" loading="lazy" alt="The reward as a hill over all speeds, with its top at the speed the robot is told. A push throws the robot down to the plain on its left. It comes back over the hill, goes a little too far down the other side, and climbs up again." />
               <div>
                 <h3>The reward</h3>
-                <p>At every moment, the robot is rewarded for its gait, for following the command and for staying upright. If it falls, the attempt is over.</p>
+                <p>We cannot tell the robot which joint to move when. But we can say what good walking is: that is <b>reinforcement learning</b>. At every moment, the robot is rewarded for its gait, for following the command and for staying upright. If it falls, the attempt is over.</p>
                 <p>The reward for the right speed is a soft hill: a little closer always pays a little more. The picture shows a recorded walk. A push throws the robot down the hill, and half a second later it is <b style="--c: var(--gold)">nearly back on top</b>.</p>
                 <img class="eq" src="assets/eq-reward.svg" width="263" height="74" alt="The reward r is e to the minus squared distance between the speed it is told, v star, and its speed v, divided by sigma squared." />
                 <p class="signs"><i>v</i>* is the speed it is told, <i>v</i> its speed, and <i>&sigma;</i>&nbsp;=&nbsp;0.1&nbsp;m/s.</p>
@@ -112,8 +113,8 @@
               <img src="assets/how-tries.webp" width="900" height="730" loading="lazy" alt="36 robots after the same push. 26 that did better than the critic predicted are blue, 10 that did worse are pink, 9 of them have fallen. Below, the reward of each try over 3.6 seconds, against the prediction." />
               <div>
                 <h3>Learning from surprises: PPO</h3>
-                <p>A second network, the <b style="--c: var(--gold)">critic</b>, predicts how much reward is still to come. The robots change their actions a little, at random. What turns out <b style="--c: var(--ours)">better than predicted</b> becomes more likely, and what turns out <b style="--c: var(--other)">worse</b>, less likely.</p>
-                <p><b>Proximal policy optimization (PPO)</b> takes small steps: making an action more than 20&nbsp;% more likely, or less likely, brings no further gain.</p>
+                <p>To tell a good try from a bad one, a second network, the <b style="--c: var(--gold)">critic</b>, predicts how much reward is still to come. The robots change their actions a little, at random. What turns out <b style="--c: var(--ours)">better than predicted</b> becomes more likely, and what turns out <b style="--c: var(--other)">worse</b>, less likely.</p>
+                <p><b>Proximal policy optimization (PPO)</b> takes small steps, so that the robot does not lose what it can do: making an action more than 20&nbsp;% more likely, or less likely, brings no further gain.</p>
                 <img class="eq" src="assets/eq-ppo.svg" width="439" height="36" alt="Maximize the expected value of the smaller of rho times A, and rho clipped between 0.8 and 1.2, times A." />
                 <p class="signs"><i>A</i> is how much better an action turned out than predicted, and <i>&rho;</i> how much more likely it has become. In the picture: 36 tries from the same moment, with the same push, after two minutes of training.</p>
               </div>
@@ -122,7 +123,7 @@
               <img src="assets/how-worlds.webp" width="900" height="640" loading="lazy" alt="Three robots in three worlds with their own floor, weight, motors and delay. Below, two networks: the critic is told the world, the policy is not." />
               <div>
                 <h3>Many worlds: domain randomization</h3>
-                <p>No two robots practise in the same world. Each has its own floor, weight, motors and delay, and every four seconds it is pushed. This is <b>domain randomization</b>.</p>
+                <p>No simulation is exact. So no two robots practise in the same world. Each has its own floor, weight, motors and delay, and every four seconds it is pushed. This is <b>domain randomization</b>.</p>
                 <p>Only the <b style="--c: var(--gold)">critic</b> is told the world, and only in training. The <b style="--c: var(--sky)">policy</b> gets nothing that a real robot could not sense, so it has to find a walk that works everywhere. Two networks that see different things like this are called an <b>asymmetric actor-critic</b>.</p>
               </div>
             </article>
