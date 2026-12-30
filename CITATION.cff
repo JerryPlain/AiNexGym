@@ -7,7 +7,7 @@ authors:
     given-names: Shijie
 repository-code: "https://github.com/JerryPlain/AiNexGym"
 license: Apache-2.0
-abstract: "AiNexGym trains an end-to-end walking policy for the 40 cm AiNex humanoid with PPO in Genesis. The robot follows speed and turn commands, holds its heading, and stays on its feet when pushed or on slippery floors. Ablations measure what each design choice is worth, from the robot and motor model to the rewards, the commands and the randomisation."
+abstract: "AiNexGym trains a walking policy for the 40 cm humanoid robot AiNex with reinforcement learning (PPO) in the simulator Genesis. The robot follows speed and turn commands, keeps its direction, and stays on its feet when it is pushed or when the floor is slippery. An ablation study measures what each design choice contributes, and the trained policy is also tested in the simulator MuJoCo."
 keywords:
   - "humanoid locomotion"
   - "reinforcement learning"

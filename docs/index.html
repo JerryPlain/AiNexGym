@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>AiNexGym: Reinforcement Learning for Robust and Steerable Humanoid Walking</title>
-    <meta name="description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
+    <meta name="description" content="A 40 cm tall humanoid robot learns to walk in simulation with reinforcement learning. The trained network runs in the browser, where the robot can be steered and pushed." />
     <meta property="og:title" content="AiNexGym: Reinforcement Learning for Robust and Steerable Humanoid Walking" />
-    <meta property="og:description" content="A 40 cm humanoid that learned to walk in simulation. Drive it, push it and ice the floor: the policy runs live in your browser." />
+    <meta property="og:description" content="A 40 cm tall humanoid robot learns to walk in simulation with reinforcement learning. The trained network runs in the browser, where the robot can be steered and pushed." />
     <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
@@ -42,42 +42,42 @@
         <div class="hero">
           <div>
             <h1>AiNexGym</h1>
-            <p class="hero__line">A 40 cm humanoid that taught itself to walk. Take the stick and drive it.</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:59</span></a>
+            <p class="hero__line">A 40 cm humanoid robot learned to walk in simulation with reinforcement learning. Steer it with the stick.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch the video <span>2:59</span></a>
           </div>
           <dl class="story">
             <div>
-              <dt>Why</dt>
-              <dd>A small humanoid tips over easily. A walk is only useful if the robot <b>goes where it is told</b> and stays on its feet when a push or a slippery floor surprises it.</dd>
+              <dt>Motivation</dt>
+              <dd>AiNex is a humanoid robot of about 40 cm that tips over easily. Its walk is only useful if the robot <b>goes where it is told</b> and stays on its feet when it is pushed or when the floor is slippery.</dd>
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Train one network, in simulation, that <b>walks, turns and stands on command</b>, and measure which design choices make that possible.</dd>
+              <dd>We train one network in simulation that makes the robot <b>walk, turn and stand still on command</b>. We also measure which design choices of the training make this possible.</dd>
             </div>
             <div>
-              <dt>Outcome</dt>
-              <dd><b>No falls in 1200 test walks</b>, with pushes and on slippery floors, and none after the transfer to MuJoCo, a simulator it never trained in. After 20 seconds of walking straight, it is 2&deg; off its heading.</dd>
+              <dt>Result</dt>
+              <dd>The robot <b>did not fall in 1200 test walks</b> with pushes and slippery floors. The same is true in MuJoCo, a simulator in which it was never trained. After 20 seconds straight ahead, it is 2&deg; off its heading.</dd>
             </div>
           </dl>
         </div>
 
-        <div class="stage" id="stage" data-label="The humanoid walking; drag the robot to pull it, drag the floor to look around">
-          <p class="stage__wait">Waking the robot</p>
-          <p class="hint" id="hint"><span class="by-mouse">Grab the robot and pull, or drive it with the arrow keys</span><span class="by-touch">Grab the robot and pull, or steer with the stick</span></p>
+        <div class="stage" id="stage" data-label="The walking robot. Drag the robot to pull it, drag the floor to look around.">
+          <p class="stage__wait">Loading the robot</p>
+          <p class="hint" id="hint"><span class="by-mouse">Pull the robot or steer it with the arrow keys</span><span class="by-touch">Pull the robot or steer it with the stick</span></p>
           <div class="stick" id="stick" aria-hidden="true"><span id="knob"></span></div>
           <div class="acts">
-            <button type="button" class="btn" id="shove">Push it</button>
-            <button type="button" class="btn" id="ice" aria-pressed="false">Ice the floor</button>
+            <button type="button" class="btn" id="shove">Push</button>
+            <button type="button" class="btn" id="ice" aria-pressed="false">Slippery floor</button>
           </div>
         </div>
         <div class="under">
           <p id="speed">&nbsp;</p>
-          <p>Live, not a video: the trained network drives 12 motors 100 times a second, in a physics engine it never trained in.</p>
+          <p>The trained network runs live in the browser and controls the 12 leg motors 100 times a second. The robot is simulated in MuJoCo, in which it was never trained.</p>
         </div>
 
         <section class="part" id="video">
-          <h2>The project, explained</h2>
-          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <h2>Video</h2>
+          <p class="part__line">The video explains the problem, the method and the results. It has a voice and captions.</p>
           <div class="told">
             <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=432d15a7" src="assets/explained.mp4?v=432d15a7"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
@@ -85,56 +85,55 @@
         </section>
 
         <section class="part" id="how">
-          <h2>How it works</h2>
-          <p class="part__line">One small network controls the walk. It was trained in simulation, by reinforcement learning, with 4096 robots at the same time.</p>
+          <h2>Method</h2>
+          <p class="part__line">Floors differ, motors are not exact, and sometimes somebody bumps into the robot. It would be hard to write down a rule for every such situation. We therefore let the robot learn to walk with reinforcement learning, in a simulation where 4096 robots practise at the same time.</p>
           <div class="how">
             <article>
-              <img src="assets/how-policy.webp" width="900" height="640" loading="lazy" alt="The walking robot with two lines at its right hip: where the thigh is, and where the policy wants it. Next to it, the target and the angle of this joint over one second, and the torque between them, never above 4 newton metres." />
+              <img src="assets/how-policy.webp" width="900" height="640" loading="lazy" alt="The walking robot with two lines at its right hip, one for the angle of the thigh and one for the target angle. Next to it, the target angle and the angle of this joint over one second, and the motor torque, which stays between minus 4 and plus 4 newton metres." />
               <div>
                 <h3>The policy and the PD controller</h3>
-                <p>Floors differ, motors are not exact, and sometimes somebody bumps into the robot. Nobody can write rules for all of that, so it has to learn.</p>
-                <p>100 times a second, a neural network, the <b>policy</b>, reads how the body leans and turns, where the joints are, the command, and a clock that beats the steps. It answers with a <b style="--c: var(--ours)">target angle</b> for each of the 12 leg joints.</p>
-                <p>A <b>PD controller</b> turns every target into a <b style="--c: var(--gold)">torque</b>. Like a spring, it pulls the joint to its target. Like a damper, it brakes it. So a small mistake of the network stays small.</p>
+                <p>While it walks, the robot has to correct its balance all the time. A neural network, the <b>policy</b>, therefore decides 100 times a second how the legs should move next. It reads the command, how the body leans and turns, the angles and velocities of the leg joints, and a gait clock, which says which foot should be on the ground. Its output is a <b style="--c: var(--ours)">target angle</b> for each of the 12 leg joints.</p>
+                <p>A <b>PD controller</b> turns every target angle into a <b style="--c: var(--gold)">motor torque</b>. It pulls the joint towards the target like a spring and slows it down like a damper, so a small error of the policy has only a small effect.</p>
                 <img class="eq" src="assets/eq-pd.svg" width="259" height="40" alt="The torque tau equals k p times the target angle q star minus the angle q, minus k d times the speed of the joint." />
-                <p class="signs"><i>q</i>* is the target, <i>q</i> the angle, <i>k<sub>p</sub></i>&nbsp;=&nbsp;30&nbsp;N&middot;m/rad the spring and <i>k<sub>d</sub></i>&nbsp;=&nbsp;1&nbsp;N&middot;m&middot;s/rad the damper.</p>
+                <p class="signs"><i>q</i>* is the target angle and <i>q</i> the angle of the joint. The stiffness is <i>k<sub>p</sub></i>&nbsp;=&nbsp;30&nbsp;N&middot;m/rad and the damping <i>k<sub>d</sub></i>&nbsp;=&nbsp;1&nbsp;N&middot;m&middot;s/rad. The picture shows the right hip during one second of walking. Its motor is limited to 4&nbsp;N&middot;m.</p>
               </div>
             </article>
             <article>
-              <img src="assets/how-reward.webp" width="900" height="690" loading="lazy" alt="The reward as a hill over all speeds, with its top at the speed the robot is told. A push throws the robot down to the plain on its left. It comes back over the hill, goes a little too far down the other side, and climbs up again." />
+              <img src="assets/how-reward.webp" width="900" height="690" loading="lazy" alt="The reward as a hill over all speeds, with its top at the speed that the robot is told to walk. A push to its left moves the robot down to the plain. It comes back over the hill, goes a little too far down the other side and climbs up again." />
               <div>
                 <h3>The reward</h3>
-                <p>We cannot tell the robot which joint to move when. But we can say what good walking is: that is <b>reinforcement learning</b>. At every moment, the robot is rewarded for its gait, for following the command and for staying upright. If it falls, the attempt is over.</p>
-                <p>The reward for the right speed is a soft hill: a little closer always pays a little more. The picture shows a recorded walk. A push throws the robot down the hill, and half a second later it is <b style="--c: var(--gold)">nearly back on top</b>.</p>
+                <p>It would be hard to prescribe how every joint has to move at every moment, but it is possible to describe good walking. In <b>reinforcement learning</b>, this description is the <b>reward</b>, a number that the robot receives at every moment. It is high when the robot keeps a regular gait, moves as commanded and stays upright. When the robot falls, the attempt ends.</p>
+                <p>The reward for the right speed has the shape of a hill, so that every small improvement already counts. The picture shows a recorded walk. A push takes the robot far away from the commanded speed, and half a second later it is <b style="--c: var(--gold)">nearly back at the top</b>.</p>
                 <img class="eq" src="assets/eq-reward.svg" width="263" height="74" alt="The reward r is e to the minus squared distance between the speed it is told, v star, and its speed v, divided by sigma squared." />
-                <p class="signs"><i>v</i>* is the speed it is told, <i>v</i> its speed, and <i>&sigma;</i>&nbsp;=&nbsp;0.1&nbsp;m/s.</p>
+                <p class="signs"><i>v</i>* is the speed that the robot is told to walk, <i>v</i> its actual speed, and <i>&sigma;</i>&nbsp;=&nbsp;0.1&nbsp;m/s sets the width of the hill.</p>
               </div>
             </article>
             <article>
-              <img src="assets/how-tries.webp" width="900" height="730" loading="lazy" alt="36 robots after the same push. 26 that did better than the critic predicted are blue, 10 that did worse are pink, 9 of them have fallen. Below, the reward of each try over 3.6 seconds, against the prediction." />
+              <img src="assets/how-tries.webp" width="900" height="730" loading="lazy" alt="36 robots after the same push. The 26 robots that did better than the critic predicted are blue, and the 10 that did worse are pink. Nine of these have fallen. Below, the reward of each try over 3.6 seconds is compared with the prediction." />
               <div>
-                <h3>Learning from surprises: PPO</h3>
-                <p>To tell a good try from a bad one, a second network, the <b style="--c: var(--gold)">critic</b>, predicts how much reward is still to come. The robots change their actions a little, at random. What turns out <b style="--c: var(--ours)">better than predicted</b> becomes more likely, and what turns out <b style="--c: var(--other)">worse</b>, less likely.</p>
-                <p><b>Proximal policy optimization (PPO)</b> takes small steps, so that the robot does not lose what it can do: making an action more than 20&nbsp;% more likely, or less likely, brings no further gain.</p>
+                <h3>Training with PPO</h3>
+                <p>A good movement often pays off only later, for example because the robot does not fall a second afterwards. A second network, the <b style="--c: var(--gold)">critic</b>, therefore predicts how much reward is still to come. The robots change their actions a little at random. Actions that turn out <b style="--c: var(--ours)">better than predicted</b> become more likely, and those that turn out <b style="--c: var(--other)">worse</b> become less likely.</p>
+                <p>The algorithm is called <b>proximal policy optimization (PPO)</b>. It keeps every update small, so that the policy does not lose what it has already learned. Making an action more than 20&nbsp;% more likely, or less likely, brings no further gain.</p>
                 <img class="eq" src="assets/eq-ppo.svg" width="439" height="36" alt="Maximize the expected value of the smaller of rho times A, and rho clipped between 0.8 and 1.2, times A." />
-                <p class="signs"><i>A</i> is how much better an action turned out than predicted, and <i>&rho;</i> how much more likely it has become. In the picture: 36 tries from the same moment, with the same push, after two minutes of training.</p>
+                <p class="signs"><i>A</i> is how much better an action turned out than predicted, and <i>&rho;</i> is how much more likely it has become. The picture shows 36 tries from the same moment and with the same push, after two minutes of training. In 26 of them, the robot did better than predicted.</p>
               </div>
             </article>
             <article>
-              <img src="assets/how-worlds.webp" width="900" height="640" loading="lazy" alt="Three robots in three worlds with their own floor, weight, motors and delay. Below, two networks: the critic is told the world, the policy is not." />
+              <img src="assets/how-worlds.webp" width="900" height="640" loading="lazy" alt="Three robots, each with its own floor, weight, motors and delay. Below them, two networks. The critic receives these values, and the policy does not." />
               <div>
-                <h3>Many worlds: domain randomization</h3>
-                <p>No simulation is exact. So no two robots practise in the same world. Each has its own floor, weight, motors and delay, and every four seconds it is pushed. This is <b>domain randomization</b>.</p>
-                <p>Only the <b style="--c: var(--gold)">critic</b> is told the world, and only in training. The <b style="--c: var(--sky)">policy</b> gets nothing that a real robot could not sense, so it has to find a walk that works everywhere. Two networks that see different things like this are called an <b>asymmetric actor-critic</b>.</p>
+                <h3>Domain randomization</h3>
+                <p>No simulation is exact, and a policy that has practised with one robot on one floor can fail as soon as something is different. With <b>domain randomization</b>, every robot is simulated a little differently. Each has its own floor, weight, motors and delay, and every four seconds it is pushed.</p>
+                <p>The <b style="--c: var(--sky)">policy</b> reads only what a real robot could measure as well, so it has to find a way of walking that works for all of these robots. The <b style="--c: var(--gold)">critic</b> is also told the randomized values, which are called “its world” in the picture. This is possible because the critic is needed only during the training. The combination is called an <b>asymmetric actor-critic</b>.</p>
               </div>
             </article>
           </div>
-          <p class="fine"><a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">Every design choice, with its formula and its measurements</a></p>
+          <p class="fine">The <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">design notes</a> explain every design choice with its formulas and measurements.</p>
         </section>
 
         <section class="part">
-          <h2>One policy, three commands</h2>
-          <p class="part__line">The same network is told to turn left, walk straight and turn right. Dashed is the path it was asked for, <b class="ours">blue</b> the path it walked.</p>
-          <div class="stage stage--wide" id="walks" data-label="Three robots walking: one turns left, one goes straight, one turns right; drag to look around">
+          <h2>Following commands</h2>
+          <p class="part__line">The same policy is told to turn left, to walk straight ahead and to turn right. The dashed line is the commanded path, and the <b class="ours">blue</b> line is the path that the robot walked in Genesis, the simulator in which it was trained. In the turns this path is wider, because the robot turns more slowly than commanded.</p>
+          <div class="stage stage--wide" id="walks" data-label="Three walking robots. One turns left, one walks straight ahead and one turns right. Drag to look around.">
             <p class="stage__wait">Loading the recordings</p>
           </div>
           <div class="run">
@@ -144,37 +143,44 @@
         </section>
 
         <section class="part">
-          <h2>What each design choice is worth</h2>
-          <p class="part__line">The policy is trained again without one of them at a time, then takes the same tests.</p>
+          <h2>Ablation study</h2>
+          <p class="part__line">An ablation study shows what the parts of a method contribute. For this, the policy was trained again without one group of design choices at a time, and then it took the same tests. Three of the comparisons are shown here.</p>
           <div class="duels">
             <div class="duel">
-              <h3><b>Random floors and pushes in training</b><br />Falls when pushed or on slippery floors<br /><span>lower is better</span></h3>
+              <h3><b>Domain randomization</b><br />Robots that fall in the tests with pushes<br /><span>lower is better</span></h3>
               <p class="ours"><b>0<small>%</small></b><em>with</em><i style="--v: 0.6"></i></p>
               <p class="other"><b>13<small>%</small></b><em>without</em><i style="--v: 13"></i></p>
             </div>
             <div class="duel">
-              <h3><b>Rewards and commands made for turning</b><br />Turn rate reached, of what is asked<br /><span>higher is better</span></h3>
+              <h3><b>Reward and command design</b><br />Share of the commanded turn rate that is reached<br /><span>higher is better</span></h3>
               <p class="ours"><b>76<small>%</small></b><em>with</em><i style="--v: 76"></i></p>
               <p class="other"><b>3<small>%</small></b><em>without</em><i style="--v: 3"></i></p>
             </div>
             <div class="duel">
-              <h3><b>A realistic robot and motor model</b><br />Energy to cover the same ground<br /><span>lower is better</span></h3>
+              <h3><b>Robot and motor model</b><br />Energy for the same distance (cost of transport)<br /><span>lower is better</span></h3>
               <p class="ours"><b>5.7</b><em>with</em><i style="--v: 31"></i></p>
               <p class="other"><b>17.4</b><em>without</em><i style="--v: 94"></i></p>
             </div>
           </div>
           <p class="fine">
-            Measured in the training simulator, each number the mean of three trainings: falls over 400 robots per training, at five push strengths and five floor
-            frictions; energy as cost of transport. In the physics engine of the demo above, where none of these policies was trained, the same three comparisons give
-            0&nbsp;against&nbsp;11&nbsp;%, 76&nbsp;against&nbsp;7&nbsp;% and 5.7&nbsp;against&nbsp;18.5. The robot walks 13.5 % off the speed it is asked for, against 10.7 % without
-            the random floors and pushes: robustness has a price. <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">Each choice, explained</a>
+            Every number is the mean of three trainings and was measured in Genesis. For the falls, 400 robots per training are tested with five push strengths on
+            five floors with different friction. The cost of transport is the energy per metre, divided by the weight of the robot. In MuJoCo, in which none of
+            these policies was trained, the same comparisons give 0&nbsp;against&nbsp;11&nbsp;%, 76&nbsp;against&nbsp;7&nbsp;% and 5.7&nbsp;against&nbsp;18.5. The
+            robustness costs some precision, because the robot misses the commanded speed by 13.5&nbsp;% with randomization and by 10.7&nbsp;% without it. More
+            measurements are in the <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">design notes</a>.
           </p>
+        </section>
+
+        <section class="part">
+          <h2>Limitations</h2>
+          <p class="part__line">The robot walks more slowly than commanded at every speed, and it reaches only about three quarters of the commanded turn rate. A higher-level controller has to correct the rest. The robot also sets its feet down hard, with a peak force of 4.6 times its weight on average.</p>
+          <p class="part__line">All tests run in simulation. Genesis uses the same contact law as MuJoCo, so the tests in MuJoCo rule out errors that belong to one implementation, but they do not replace a test on the real robot.</p>
         </section>
 
         <section class="part blog" id="blog">
           <div>
-            <h2>Behind the project</h2>
-            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+            <h2>Blog post</h2>
+            <p class="part__line">I am writing a blog post about the implementation, the attempts that did not work, and possible next steps.</p>
           </div>
           <a class="blog__go" href="https://jerryplain.github.io/blog/">
             <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
@@ -188,7 +194,7 @@
           <a href="https://jerryplain.github.io/DeepUS-Nav/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
             <b>DeepUS-Nav</b>
-            <span>Autonomous ultrasound navigation</span>
+            <span>Autonomous robotic ultrasound navigation</span>
           </a>
           <a href="https://jerryplain.github.io/DeepUS-Sim/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-sim.jpg" alt="" loading="lazy" width="960" height="600" /></span>
@@ -209,7 +215,7 @@
         <a href="https://jerryplain.github.io/projects/">All projects</a>
       </footer>
     </div>
-    <script type="module" src="demo/app.js?v=50fca1b0fe"></script>
+    <script type="module" src="demo/app.js?v=2347f8764e"></script>
     <script type="module" src="demo/told.js?v=1"></script>
   </body>
 </html>

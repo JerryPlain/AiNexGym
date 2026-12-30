@@ -51,7 +51,7 @@ v1 tracked forward speed and nothing else well. Tracing its failures back gave t
 the simulated robot to the training loop. Each place is explained below in the same order: what v1 did, why that
 fails (with the formula), what v2 does, and the measurement that shows the difference.
 
-The four ablations of the [README](../README.md#what-each-design-choice-is-worth) each train v2 again with one
+The four ablations of the [README](../README.md#ablation-study) each train v2 again with one
 group switched back to v1: the robot and motor model (problems 1-3), the reward and command design (4-7), turning
 and heading commands (5 alone) and randomisation (8). The training pipeline (9, 10) stays the same in all of them.
 

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ainexgym"
 version = "1.0.0"
-description = "AiNexGym: reinforcement-learned walking for the AiNex humanoid in the Genesis simulator."
+description = "Trains a 40 cm humanoid robot to walk, turn and stand on command with reinforcement learning (PPO) in the simulator Genesis. With the trained policy, an ablation study and a transfer test in MuJoCo."
 readme = "README.md"
 license = {text = "Apache-2.0"}
 authors = [{name = "Shijie Zhou"}]

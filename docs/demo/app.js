@@ -316,7 +316,7 @@ function drive(meta, xml, bin, mujoco, geometry) {
     speed += (Math.hypot(v[0], v[1]) - speed) * Math.min(1, dt * 1.6);
     if (now - shown > 0.25) {
       shown = now;
-      $("speed").textContent = walker.down ? "Down. It will get back up" : `${(speed * 100).toFixed(0)} cm/s${mine ? "" : ", strolling by itself"}`;
+      $("speed").textContent = walker.down ? "The robot has fallen and will start again" : `${(speed * 100).toFixed(0)} cm/s${mine ? "" : ", steered automatically"}`;
     }
   });
 }
