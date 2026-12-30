@@ -17,7 +17,7 @@
 takes a sideways push (2&times; slow motion) and stops. <a href="docs/assets/trailer.mp4">Full-resolution
 video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; **[Explained video](https://jerryplain.github.io/AiNexGym/#video)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [Second engine](#the-same-policies-in-a-second-physics-engine) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
+**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; **[Explained video](https://jerryplain.github.io/AiNexGym/#video)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [Sim-to-sim transfer](#sim-to-sim-transfer-the-same-policies-in-mujoco) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
 
 </div>
 
@@ -40,8 +40,8 @@ learns with PPO from 4096 robots simulated side by side in
   floors from slippery (friction 0.3) to grippy (1.2).
 - **Explained.** Each group of design choices is taken out and the policy trained again, with three seeds, to
   measure what that choice is worth.
-- **Checked twice.** All these policies take the same tests in [MuJoCo](https://mujoco.org), a physics engine none
-  of them was trained in. The policy does not fall there either, and every design choice keeps its worth.
+- **Checked by sim-to-sim transfer.** All these policies take the same tests in [MuJoCo](https://mujoco.org), a
+  simulator none of them was trained in. The policy does not fall there either, and every design choice keeps its worth.
 - **Playable.** The trained network runs live, in your browser, in the
   [interactive demo](https://jerryplain.github.io/AiNexGym/).
 
@@ -112,7 +112,7 @@ place (three seeds each, same tests). Group F stays on in every variant.
 | without turn commands and heading (D) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0.5&nbsp;&plusmn;&nbsp;0.7 | 12&nbsp;&plusmn;&nbsp;2 | 5.5&nbsp;&plusmn;&nbsp;0.2 |
 | without randomisation (E) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 12.8&nbsp;&plusmn;&nbsp;4.9 | 14&nbsp;&plusmn;&nbsp;1 | 6.1&nbsp;&plusmn;&nbsp;0.1 |
 
-<sub><sup>1</sup> this number is luck, see [the second engine](#the-same-policies-in-a-second-physics-engine).
+<sub><sup>1</sup> this number is luck, see [the transfer to MuJoCo](#sim-to-sim-transfer-the-same-policies-in-mujoco).
 <sup>2</sup> one of the three seeds fell during the speed test and is left out of this mean.</sub>
 
 <p align="center"><img src="docs/assets/compare_ablation.png" width="100%" alt="Ablation scorecard, paths and fall rates"></p>
@@ -129,7 +129,7 @@ place (three seeds each, same tests). Group F stays on in every variant.
 - **Randomisation** makes the walk robust. Without it 13 % of the robots fall, almost all under the strongest
   pushes, although tracking on a clean floor is a little better: that is the price of robustness.
 
-### The same policies in a second physics engine
+### Sim-to-sim transfer: the same policies in MuJoCo
 
 A policy that is trained and tested in one simulator may have learned that simulator instead of walking. So the 15
 policies of the table take the same tests in [MuJoCo](https://mujoco.org), without any new training. The commands,
