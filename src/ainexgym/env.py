@@ -62,6 +62,7 @@ class AinexEnv(RewardTerms):
     """``num_envs`` robots; ``render_envs`` and ``env_spacing`` only change what is drawn (the first
     robot, all robots on one spot by default), never the simulation."""
 
+    scene_class = gs.Scene                     # the physics engine (the other one: mujoco_robot.MujocoScene)
     show_world_frame = True                    # draw the world axes (viewer / cameras)
     vis_style: dict = {}                       # extra gs.options.VisOptions fields (rendering only)
     floor_style: dict = {}                     # extra arguments of the ground plane entity (e.g. surface)
@@ -101,7 +102,7 @@ class AinexEnv(RewardTerms):
         sim_dt = env_cfg.get("sim_dt", self.dt)
 
         # ---- scene ---------------------------------------------------------------------------
-        self.scene = gs.Scene(
+        self.scene = self.scene_class(
             sim_options=gs.options.SimOptions(dt=sim_dt),
             viewer_options=gs.options.ViewerOptions(
                 max_FPS=int(0.5 / self.dt),

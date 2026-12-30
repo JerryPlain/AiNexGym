@@ -25,19 +25,25 @@ disturbances come only from the tests. v2 is the mean of three training seeds.
 | distance walked in 20 s (m), 3 m asked &uarr; | -0.27 | **2.68 &plusmn; 0.02** |
 | forward-speed error, 0.05-0.25 m/s (%) &darr; | **8.5** | 13.5 &plusmn; 0.8 |
 | turn-rate tracking at &plusmn;0.4 rad/s (%) &uarr; | -3 | **76 &plusmn; 3** |
-| falls under pushes and low friction (%) &darr; | 56 | **0** |
-| knee ahead of the hip-ankle line (mm) &uarr; | -42 | **+41** |
-| leg torque at its limit (%) &darr; | 57 | **10 &plusmn; 1** |
-| actions beyond the clip (%) &darr; | 89 | **0** |
-| cost of transport &darr; | 15.7 | **5.8 &plusmn; 0.4** |
-| peak foot impact (body weights) &darr; | **2.7** | 4.6 &plusmn; 2.0 |
-| foot contacts matching the gait clock (%) &uarr; | 75 | **93** |
+| falls under pushes and low friction (%) &darr; | 28 | **0** |
+| knee ahead of the hip-ankle line (mm) &uarr; | -43 | **+41** |
+| leg torque at its limit (%) &darr; | 92 | **11 &plusmn; 1** |
+| actions beyond the clip (%) &darr; | 90 | **0** |
+| cost of transport &darr; | 15.8 | **5.7 &plusmn; 0.3** |
+| peak foot impact (body weights) &darr; | **2.5** | 4.6 &plusmn; 2.0 |
+| foot contacts matching the gait clock (%) &uarr; | 81 | **93** |
 
 **What this says.** v2 walks where it is told: it holds a heading over 20 s, turns on command and does not fall
-under any push and friction tested, while v1 circles back behind its start, ignores turn commands and falls on
-every low-friction floor. v2 also walks on forward-bending knees, with a sixth of v1's torque saturation and a
-third of its energy per metre. Two numbers get worse: v2 tracks the commanded speed less precisely (13.5 % against
-8.5 %), and it lands harder.
+under any push and friction tested, while v1 circles back behind its start, ignores turn commands and falls in about
+half of the walks as soon as a push reaches 0.2 m/s, on every floor. v2 also walks on forward-bending knees, with an
+eighth of v1's torque saturation and a third of its energy per metre. Two numbers get worse: v2 tracks the commanded
+speed less precisely (13.5 % against 8.5 %), and it lands harder.
+
+**Two corrections (December 2026).** An earlier version of this page said that v1 falls in 56 % of the walks, on every
+slippery floor. The test had lowered the friction of every part of the robot, also of those that rub against each other
+inside v1's hip (problem 1 below), and it was this that made it fall. The test now changes the ground and the soles
+only. The page also gave the time at the torque limit as 57 % for v1 and 10 % for v2: it had read the sum of all
+forces on a joint, not the torque of its motor.
 
 ## The ten problems and their solutions
 
@@ -51,12 +57,12 @@ and heading commands (5 alone) and randomisation (8). The training pipeline (9, 
 
 | | dimension | v1 problem | v2 fix | measured, v1 &rarr; v2 |
 |:---:|---|---|---|---|
-| A | [robot model](#a-robot-model-simulate-the-robot-that-exists) (1, 2) | hidden hip parts collide at rest; knees can bend backwards | no collision on hidden parts; anatomical joint limits | knee &minus;42 &rarr; +41 mm |
-| B | [actuator](#b-actuator-a-joint-is-a-spring-not-a-switch) (3) | PD torque saturates beyond 1.1&deg; of error | linear up to 7.6&deg; | torque at limit 57 &rarr; 10 % |
+| A | [robot model](#a-robot-model-simulate-the-robot-that-exists) (1, 2) | hidden hip parts collide at rest; knees can bend backwards | no collision on hidden parts; anatomical joint limits | knee &minus;43 &rarr; +41 mm |
+| B | [actuator](#b-actuator-a-joint-is-a-spring-not-a-switch) (3) | PD torque saturates beyond 1.1&deg; of error | linear up to 7.6&deg; | torque at limit 92 &rarr; 11 % |
 | C | [reward](#c-reward-every-term-must-have-a-slope) (4, 6, 7) | flat tracking kernels; stance contradicts the height target; gait reference ignored | Gaussian kernels; bent stance; gait terms weighted | gait-reference error 1.99 &rarr; 0.17 rad |
 | D | [commands](#d-commands-the-policy-only-learns-inputs-that-vary) (5) | yaw-rate command always zero | yaw-rate commands and heading hold | turn tracking &minus;3 &rarr; 76 % |
-| E | [robustness](#e-robustness-train-on-every-robot-and-floor-it-may-meet) (8) | one robot, one floor | randomised friction, mass, motors, latency, noise, pushes | falls 56 &rarr; 0 % |
-| F | [training pipeline](#f-training-pipeline-the-learner-must-see-correct-data) (9, 10) | one reset corrupts every robot; exploration noise 5.9&times; the action range | per-robot resets; bounded actions | actions beyond the clip 89 &rarr; 0 % |
+| E | [robustness](#e-robustness-train-on-every-robot-and-floor-it-may-meet) (8) | one robot, one floor | randomised friction, mass, motors, latency, noise, pushes | falls 28 &rarr; 0 % |
+| F | [training pipeline](#f-training-pipeline-the-learner-must-see-correct-data) (9, 10) | one reset corrupts every robot; exploration noise 5.9&times; the action range | per-robot resets; bounded actions | actions beyond the clip 90 &rarr; 0 % |
 
 Notation: $`q`$ joint angle, $`q_0`$ default pose, $`q^*`$ joint target, $`\tau`$ torque, $`\mathbf v`$ torso velocity,
 $`\omega`$ yaw rate, a star marks a command. Reward weights are given as configured; v2 multiplies all of them by
@@ -95,7 +101,7 @@ r_\text{limits} = -10 \sum_{j} \Big[ \max\big(q_j^\text{lo} - q_j,\ 0\big) + \ma
 ```
 
 *Evidence.* Knee position relative to the straight line from hip to ankle, positive in front (as in a human
-knee): v1 &minus;42 mm, v2 +41 mm.
+knee): v1 &minus;43 mm, v2 +41 mm.
 
 ### B. Actuator: a joint is a spring, not a switch
 
@@ -110,8 +116,8 @@ errors below $`\tau_\text{max} / k_p`$ and joint speeds below $`\tau_\text{max} 
 
 | | $`k_p`$ (N&middot;m/rad) | $`k_d`$ (N&middot;m&middot;s/rad) | $`\tau_\text{max}`$ (N&middot;m) | spring linear up to $`\tau_\text{max}/k_p`$ | damper linear up to $`\tau_\text{max}/k_d`$ | torque at its limit |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| v1 | 300 | 20 | 6 | 0.020 rad = 1.1&deg; | 0.3 rad/s | 57 % of the time |
-| v2 | 30 | 1 | 4 | 0.133 rad = 7.6&deg; | 4 rad/s | 10 % |
+| v1 | 300 | 20 | 6 | 0.020 rad = 1.1&deg; | 0.3 rad/s | 92 % of the time |
+| v2 | 30 | 1 | 4 | 0.133 rad = 7.6&deg; | 4 rad/s | 11 % |
 
 With 1.1&deg; of linear range, any real tracking error saturates the motor, so a v1 joint switches between
 &plusmn;6 N&middot;m. Damping alone saturates it at 0.3 rad/s, while v1's own gait reference (C) swings the hip at
@@ -121,9 +127,10 @@ torque twice per policy step (physics at 200 Hz, policy at 100 Hz). Its damper s
 the 2.8 rad/s peak of the v2 reference swing, and training randomises $`k_p`$, $`k_d`$ and $`\tau_\text{max}`$
 around these values (E).
 
-*Evidence.* Cost of transport, $`\text{CoT} = \sum_j |\tau_j \dot q_j| \,/\, (m g v)`$: 15.7 &rarr; 5.8.
-v2 without the physics fixes (1-3): torque at its limit 60 % of the time, speed error 33.8 % (v2: 13.5 %), turn
-tracking 40 % (76 %), falls 14 % (0 %), cost of transport 17.0 (5.8).
+*Evidence.* Cost of transport, $`\text{CoT} = \sum_j |\tau_j \dot q_j| \,/\, (m g v)`$: 15.8 &rarr; 5.7.
+v2 without the physics fixes (1-3): torque at its limit 92 % of the time (v2: 11 %), speed error 33.8 % (13.5 %), turn
+tracking 40 % (76 %), cost of transport 17.4 (5.7). It hardly falls more often, 3 times in 1200 walks (0): the
+randomisation (8), which it keeps, takes care of that.
 
 ### C. Reward: every term must have a slope
 
@@ -215,8 +222,9 @@ trained policy, under training conditions:
 | v1 | 17.8 % | 1.4 % | 50.6 % | 30.2 % | 1.4 % | 1.99 rad |
 | v2 | 45.9 % | 15.6 % | 31.7 % | 19.6 % | 2.8 % | 0.17 rad |
 
-*Evidence.* Feet in contact exactly when the clock says stance: 75 &rarr; 93 %. v2 without the reward and command
-fixes (4-7): turn tracking 3 % (v2: 76 %), heading error 65&deg; &plusmn; 53&deg; (2.1&deg;), knee +25 mm (+41 mm).
+*Evidence.* Feet in contact exactly when the clock says stance: 81 &rarr; 93 %. v2 without the reward and command
+fixes (4-7): turn tracking 3 % (v2: 76 %), heading error 65&deg; &plusmn; 53&deg; (2.1&deg;), knee +25 mm (+41 mm), torque
+at its limit 92 % of the time (11 %).
 
 ### D. Commands: the policy only learns inputs that vary
 
@@ -268,7 +276,7 @@ also sees the true torso velocity, the randomised parameters, the foot contacts 
 (76 values per frame). With this asymmetric actor-critic the value estimate is not blurred by what the actor
 cannot observe.
 
-*Evidence.* Falls under pushes and low friction: 56 % &rarr; 0 %. v2 without randomisation (8): 13 % fall,
+*Evidence.* Falls under pushes and low friction: 28 % &rarr; 0 %. v2 without randomisation (8): 13 % fall,
 mostly at the strongest pushes, while tracking on the clean floor is slightly better (speed error 10.7 %, turn
 tracking 85 %): that difference is the price of robustness.
 
@@ -303,7 +311,7 @@ $`\mu = 0`$ is
 ```
 
 with $`\Phi`$ the standard normal CDF: 86 % of exploratory actions hit the clip, which makes exploration bang-bang. Outputs beyond the clip change
-nothing, so nothing holds $`\mu`$ inside it either: 89 % of v1's deterministic outputs lie beyond the clip. v2
+nothing, so nothing holds $`\mu`$ inside it either: 90 % of v1's deterministic outputs lie beyond the clip. v2
 bounds the actions explicitly,
 
 ```math
@@ -314,7 +322,7 @@ starts from $`\sigma = 0.5`$ (0.125 rad at $`s = 0.25`$) with half the entropy b
 4 mini-batches of 49,152 samples instead of 512 of 768, and trains one fixed configuration from scratch for 3000
 iterations with three seeds. The released v2 policy ends at $`\bar\sigma = 0.33`$ (0.08 rad).
 
-*Evidence.* Actions beyond the clip: 89 % &rarr; 0 %. The three seeds agree closely (heading error
+*Evidence.* Actions beyond the clip: 90 % &rarr; 0 %. The three seeds agree closely (heading error
 2.1&deg; &plusmn; 1.4&deg;, speed error 13.5 % &plusmn; 0.8 %).
 
 **Takeaway.** Most of v1's problems were not in the learning algorithm. They sat in the robot model, the actuator

@@ -123,8 +123,9 @@ def robustness(variant, ckpt, device, n=ROBUST_N, seconds=10.0, vx=0.1, seed=0) 
     env = make_env(variant, [[vx, 0.0, 0.0]] * (len(cells) * n), device)
     mu = torch.tensor([c[0] for c in cells for _ in range(n)], device=env.device)
     push = torch.tensor([c[1] for c in cells for _ in range(n)], device=env.device)
-    for entity in (env.plane, env.robot):
-        entity.set_friction_ratio(mu.unsqueeze(1).repeat(1, len(entity.links)), list(range(len(entity.links))))
+    # the ground and the soles, not the parts that touch each other inside the hip of the original robot
+    env.plane.set_friction_ratio(mu.unsqueeze(1), [0])
+    env.robot.set_friction_ratio(mu.unsqueeze(1).repeat(1, len(env.feet_indices)), env.feet_indices)
     policy, obs = start(env, ckpt, device)
     gen = torch.Generator(device=env.device).manual_seed(seed)
     kicks = (int(3 / env.dt), int(6 / env.dt))
@@ -139,6 +140,15 @@ def robustness(variant, ckpt, device, n=ROBUST_N, seconds=10.0, vx=0.1, seed=0) 
     fell = run(env, policy, obs, int(seconds / env.dt), kick)
     grid = fell.reshape(len(FRICTIONS), len(PUSHES), n).mean(axis=2)
     return {"frictions": FRICTIONS, "pushes": PUSHES, "fall_rate": grid.round(4).tolist()}
+
+
+def motor_torque(env) -> torch.Tensor:
+    """What the leg motors of the first robot did in the last physics step. (``env.dofs_force`` is the sum of all
+    forces on a joint: the motor's, gravity and the contacts.)"""
+    if isinstance(env.scene, gs.Scene):
+        applied = env.scene.rigid_solver.dofs_state.qf_applied.to_numpy()[env.motor_dofs, 0]
+        return torch.as_tensor(applied, device=env.device)
+    return env.robot.get_dofs_control_force(env.motor_dofs)[0]
 
 
 def gait(variant, ckpt, device, vx=0.15, seconds=10.0, settle=3.0) -> dict:
@@ -163,7 +173,7 @@ def gait(variant, ckpt, device, vx=0.15, seconds=10.0, settle=3.0) -> dict:
             h, kn, a = rel[f"{s}_hip_pitch_link"], rel[f"{s}_knee_link"], rel[f"{s}_ank_pitch_link"]
             t = (kn[2] - h[2]) / (a[2] - h[2])
             log["knee"].append(float(kn[0] - (h[0] + t * (a[0] - h[0]))))
-        tau, qd = env.dofs_force[0], env.dof_vel[0]
+        tau, qd = motor_torque(env), env.dof_vel[0]
         log["sat"].append(float((tau.abs() >= 0.98 * limit).float().mean()))
         log["beyond"].append(float((raw[0].abs() > clip).float().mean()))
         log["power"].append(float((tau * qd).abs().sum()))

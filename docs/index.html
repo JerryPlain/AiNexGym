@@ -56,7 +56,7 @@
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd><b>No falls in 1200 test walks</b>, with pushes and on slippery floors. After 20 seconds of walking straight, the robot is 2&deg; off its heading.</dd>
+              <dd><b>No falls in 1200 test walks</b>, with pushes and on slippery floors, and none in a second physics engine it never trained in. After 20 seconds of walking straight, it is 2&deg; off its heading.</dd>
             </div>
           </dl>
         </div>
@@ -79,7 +79,7 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=63093a2a" src="assets/explained.mp4?v=63093a2a"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=432d15a7" src="assets/explained.mp4?v=432d15a7"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
@@ -159,14 +159,15 @@
             </div>
             <div class="duel">
               <h3><b>A realistic robot and motor model</b><br />Energy to cover the same ground<br /><span>lower is better</span></h3>
-              <p class="ours"><b>5.8</b><em>with</em><i style="--v: 32"></i></p>
-              <p class="other"><b>17.0</b><em>without</em><i style="--v: 94"></i></p>
+              <p class="ours"><b>5.7</b><em>with</em><i style="--v: 31"></i></p>
+              <p class="other"><b>17.4</b><em>without</em><i style="--v: 94"></i></p>
             </div>
           </div>
           <p class="fine">
             Measured in the training simulator, each number the mean of three trainings: falls over 400 robots per training, at five push strengths and five floor
-            frictions; energy as cost of transport. The robot walks 13.5 % off the speed it is asked for, against 10.7 % without the random floors and pushes: robustness
-            has a price. <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">Each choice, explained</a>
+            frictions; energy as cost of transport. In the physics engine of the demo above, where none of these policies was trained, the same three comparisons give
+            0&nbsp;against&nbsp;11&nbsp;%, 76&nbsp;against&nbsp;7&nbsp;% and 5.7&nbsp;against&nbsp;18.5. The robot walks 13.5 % off the speed it is asked for, against 10.7 % without
+            the random floors and pushes: robustness has a price. <a href="https://github.com/JerryPlain/AiNexGym/blob/main/docs/design-notes.md">Each choice, explained</a>
           </p>
         </section>
 

@@ -99,3 +99,48 @@ def test_reset_is_per_robot():
         frames = obs.reshape(3, env.frame_stack, -1)
         assert torch.equal(frames[0], frames[0, -1:].expand_as(frames[0]))     # no frames of the old episode
         assert not torch.equal(frames[1], frames[1, -1:].expand_as(frames[1]))
+
+
+@pytest.mark.parametrize("name", ["ainex.urdf", "ainex_v2.urdf"])
+def test_mujoco_builds_the_robot_of_the_urdf(name):
+    pytest.importorskip("mujoco")
+    from ainexgym.mujoco_robot import load_robot
+
+    urdf = URDF.with_name(name)
+    root = ET.parse(urdf).getroot()
+    m = load_robot(urdf, dt=0.005, pos=(0.0, 0.0, 0.25), quat=(1.0, 0.0, 0.0, 0.0))
+    assert m.body_mass.sum() == pytest.approx(sum(float(mass.get("value")) for mass in root.iter("mass")))
+    for joint in root.findall("joint"):
+        if joint.get("type") == "fixed":
+            continue
+        j, limit = m.joint(joint.get("name")), joint.find("limit")
+        assert j.range == pytest.approx([float(limit.get("lower")), float(limit.get("upper"))])
+        assert (j.armature, j.damping, j.frictionloss) == (0.1, 0.0, 0.0)            # what Genesis gives a URDF joint
+    assert {m.actuator(i).name for i in range(m.nu)} == set(ALL_JOINTS)
+
+
+def test_policy_walks_in_mujoco_and_repeats_exactly(monkeypatch):
+    """The environment runs unchanged on the other engine's scene; over one stride the floor carries the weight."""
+    pytest.importorskip("mujoco")
+    _genesis()
+    pytest.importorskip("rsl_rl")
+    from ainexgym.env import AinexEnv
+    from ainexgym.mujoco_robot import MujocoScene
+    from ainexgym.policy import checkpoint_for, load_policy, run_configs
+
+    monkeypatch.setattr(AinexEnv, "scene_class", MujocoScene)
+    last = []
+    for _ in range(2):
+        env = AinexEnv(1, *run_configs("v2", 0.15), device="cpu")
+        policy = load_policy(env, checkpoint_for("v2"))
+        obs, _ = env.reset()
+        load = []
+        for _ in range(300):
+            obs, _, _, dones, _ = env.step(policy(obs))
+            assert not dones.any()
+            load.append(env.links_net_force[0, :, 2].sum())                          # contacts between links cancel
+        assert env.base_pos[0, 0] > 0.25                                             # 3 s at 0.15 m/s: at most 0.45 m
+        weight = 9.81 * sum(link.get_mass() for link in env.robot.links)
+        assert torch.stack(load[-100:]).mean() == pytest.approx(weight, rel=0.1)     # it sees every 2nd physics step
+        last.append(obs)
+    assert torch.equal(*last)

@@ -4,14 +4,17 @@
     results    the policy (v2) on every test, mean +- std over its seeds (README)
     ablation   the policy trained again without one group of design choices (README)
     main       v1 against v2 on every test (docs/design-notes.md)
+    engines    the ablation in Genesis and in MuJoCo (with ``--mujoco``), and whether the variants that differ
+               in the first also differ in the second
 
-    python scripts/compare_tables.py docs/data/compare.json
+    python scripts/compare_tables.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json
 """
 from __future__ import annotations
 
 import argparse
 import json
 from collections import defaultdict
+from itertools import combinations
 from pathlib import Path
 
 import numpy as np
@@ -43,7 +46,7 @@ METRICS = [
     ("distance walked in 20 s (0.15 m/s asked: 3 m)", "m", lambda r: r["straight"]["distance_m"], "higher", "{:.2f}"),
     ("forward-speed error, 0.05-0.25 m/s", "%", speed_error, "lower", "{:.1f}"),
     ("turn-rate tracking at &plusmn;0.4 rad/s", "%", turn_tracking, "higher", "{:.0f}"),
-    ("falls under pushes and low friction", "%", lambda r: 100 * np.mean(r["robustness"]["fall_rate"]), "lower", "{:.0f}"),
+    ("falls under pushes and low friction", "%", lambda r: 100 * np.mean(r["robustness"]["fall_rate"]), "lower", "{:.1f}"),
     ("knee ahead of the hip-ankle line", "mm", lambda r: r["gait"]["knee_ahead_mm"], "higher", "{:+.0f}"),
     ("leg torque at its limit", "%", lambda r: 100 * r["gait"]["torque_saturation"], "lower", "{:.0f}"),
     ("actions beyond the clip", "%", lambda r: 100 * r["gait"]["action_beyond_clip"], "lower", "{:.0f}"),
@@ -75,9 +78,29 @@ def cell(values: list, fmt: str) -> str:
     return out + (f" ({fell} of {len(v)} fell)" if fell else "")
 
 
+def apart(a: list, b: list) -> int:
+    """-1 / +1 if every seed of ``a`` is below / above every seed of ``b``, 0 if they overlap."""
+    a, b = [np.array(x)[~np.isnan(x)] for x in (a, b)]
+    return -1 if a.max() < b.min() else 1 if a.min() > b.max() else 0
+
+
+def engines(G: dict, M: dict) -> None:
+    metrics = [i for i in ABLATION_METRICS if i != 6]                # without the knee, which no variant changes much
+    print("| Genesis / MuJoCo | " + " | ".join(ABLATION_METRICS[i] for i in metrics) + " |\n|---|" + ":---:|" * len(metrics))
+    values = {i: [{g: [METRICS[i][2](r) for r in E[g]] for g in GROUPS[1:]} for E in (G, M)] for i in metrics}
+    for g in GROUPS[1:]:
+        cells = [" / ".join(cell(v[g], METRICS[i][4]).split(" (")[0] for v in values[i]) for i in metrics]
+        print(f"| {ABLATION_NAMES[g]} | " + " | ".join(cells) + " |")
+    pairs = [[apart(v[a], v[b]) for v in values[i]] for i in metrics for a, b in combinations(GROUPS[1:], 2)]
+    clear = [(p, q) for p, q in pairs if p]
+    print(f"\nIn Genesis, {len(clear)} of {len(pairs)} comparisons of two variants come out the same with all seeds; of these, "
+          f"{sum(p == q for p, q in clear)} do so in MuJoCo too and {sum(p == -q for p, q in clear)} the other way round.")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("results", type=Path)
+    ap.add_argument("--mujoco", type=Path, help="the same tests from scripts/compare_mujoco.py")
     args = ap.parse_args()
     G = grouped(json.loads(args.results.read_text()))
     arrow = {"lower": "&darr;", "higher": "&uarr;"}
@@ -104,6 +127,10 @@ def main() -> None:
         c1, c2 = (c1, f"**{c2}**") if win else (f"**{c1}**", c2)
         label = f"{name} ({unit}) {arrow[better]}" if unit else f"{name} {arrow[better]}"
         print(f"| {label} | {c1} | {c2} |")
+
+    if args.mujoco:
+        print()
+        engines(G, grouped(json.loads(args.mujoco.read_text())))
 
 
 if __name__ == "__main__":

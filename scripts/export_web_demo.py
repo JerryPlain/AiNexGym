@@ -7,7 +7,8 @@ was never trained in. Below it, three walks of the same policy are replayed as r
     robot.xml        the v2 robot as MJCF, converted from ``ainex_v2.urdf``: same kinematics, masses,
                      joint limits and foot boxes, the joint armature (0.1) that Genesis gives a URDF,
                      one box per upper-body link for a fall, and an elliptic friction cone (with
-                     MuJoCo's default pyramid the feet creep on low friction, which Genesis does not)
+                     MuJoCo's default pyramid, the feet of this simpler robot slide on a slippery floor:
+                     at friction 0.3 it walks on the spot)
     robot.bin.gz     the visual meshes, decimated; the actor network (half precision); the recordings
     robot.json       where everything is in it
     recordings       11 s at 0.15 m/s for each of three commands: turn left at 0.4 rad/s, straight ahead
@@ -21,16 +22,17 @@ from __future__ import annotations
 import argparse
 import gzip
 import json
-import math
 import xml.etree.ElementTree as ET
+from functools import partial
 from pathlib import Path
 
+import genesis as gs
 import numpy as np
 import torch
 
 from ainexgym.config import ALL_JOINTS, LEG_JOINTS, bent_stance, task_configs
-from ainexgym.env import HOME_POSE, URDF_DIR
-from ainexgym.policy import checkpoint_for
+from ainexgym.env import HOME_POSE, URDF_DIR, AinexEnv
+from ainexgym.policy import checkpoint_for, hold_heading, load_policy, run_configs
 
 MESHES = URDF_DIR.parent / "meshes"
 UPPER = [n for n in ALL_JOINTS if n not in LEG_JOINTS]
@@ -164,12 +166,6 @@ class Pack:
 def record(seconds: float, vx: float = 0.15) -> dict:
     """One robot per command, side by side in one scene: for each of ``WALKS``,
     (x, y, z, qw, qx, qy, qz, 12 leg angles) at 50 Hz."""
-    import genesis as gs
-
-    from ainexgym.env import AinexEnv
-    from ainexgym.policy import hold_heading, load_policy, run_configs
-
-    gs.init(logging_level="warning", backend=gs.cpu)
     env = AinexEnv(len(WALKS), *run_configs("v2", vx), device="cpu")
     env.max_episode_length = 10**9
     policy = load_policy(env, checkpoint_for("v2"))
@@ -189,79 +185,25 @@ def record(seconds: float, vx: float = 0.15) -> dict:
 
 
 # ------------------------------------------------------------------------------- the check
-def check(xml: str, actor, seconds: float = 10.0) -> None:
-    """The control loop of ``docs/demo/walker.js`` in Python: does the policy transfer to MuJoCo?"""
+def check(xml: str) -> None:
+    """Does the policy walk on the exported robot? Tests of ``compare.py`` in MuJoCo, with the control loop
+    of the environment and, as in ``docs/demo/walker.js``, readings of the present state."""
     import mujoco
 
-    m = mujoco.MjModel.from_xml_string(xml)
-    d = mujoco.MjData(m)
-    env, obs_cfg, reward, _ = task_configs("v2")
-    q_home = home()
-    ids = [m.joint(n).id for n in LEG_JOINTS]
-    qa, va = m.jnt_qposadr[ids], m.jnt_dofadr[ids]
-    q0 = np.array([q_home[n] for n in LEG_JOINTS])
-    amp = reward["target_joint_pos_scale"]
+    import compare
+    from ainexgym.mujoco_robot import MujocoScene
 
-    def net(o):
-        for i, (w, b) in enumerate(actor):
-            o = w @ o + b
-            if i < len(actor) - 1:
-                o = np.where(o > 0, o, np.expm1(np.minimum(o, 0)))
-        return o
-
-    def run(cmd, heading, push=0.0, seed=0, friction=1.0):
-        rng = np.random.default_rng(seed)
-        mujoco.mj_resetData(m, d)
-        m.geom_friction[:, 0] = friction
-        for n, v in q_home.items():
-            d.qpos[m.joint(n).qposadr[0]] = v
-        d.ctrl[12:] = [q_home[n] for n in UPPER]
-        hist, path, fell = np.zeros((5, 61)), [], False
-        for k in range(int(seconds / env["dt"])):
-            a = np.clip(net(hist.reshape(-1)), -env["clip_actions"], env["clip_actions"])
-            if push and k in (300, 600):
-                th = rng.uniform(0, 2 * math.pi)
-                d.qvel[:2] += push * np.array([math.cos(th), math.sin(th)])
-            for _ in range(env["decimation"]):
-                tau = env["kp"] * (a * env["action_scale"] + q0 - d.qpos[qa]) - env["kd"] * d.qvel[va]
-                d.ctrl[:12] = np.clip(tau, -env["torque_limit"], env["torque_limit"])
-                mujoco.mj_step(m, d)
-            R = np.zeros(9)
-            mujoco.mju_quat2Mat(R, d.qpos[3:7])
-            R = R.reshape(3, 3)
-            yaw = math.atan2(R[1, 0], R[0, 0])
-            c = np.array(cmd, float)
-            if heading:
-                c[2] = np.clip(-0.5 * yaw, -0.5, 0.5)
-            t = (k + 1) * env["dt"]
-            sn = math.sin(2 * math.pi * t)
-            stance, ref = np.array([sn >= 0, sn < 0], float), np.zeros(12)
-            ref[2], ref[3], ref[8], ref[9] = 1.5 * amp * min(sn, 0), -amp * min(sn, 0), 1.5 * amp * max(sn, 0), -amp * max(sn, 0)
-            ref[4], ref[10] = ref[2] + ref[3], ref[8] + ref[9]
-            if abs(sn) < 0.1:
-                stance[:], ref[:] = 1, 0
-            if np.linalg.norm(c) < 1e-6:
-                stance[:], ref[:] = 1, 0
-            q = d.qpos[qa] - q0
-            o = np.concatenate([[sn, math.cos(2 * math.pi * t)], c * [2, 2, 0.25], d.qvel[3:6] * 0.25, -R[2], q,
-                                d.qvel[va] * 0.05, q - ref, stance, a])
-            hist = np.repeat(o[None], 5, 0) if k == 0 else np.vstack([hist[1:], o])
-            path.append([d.qpos[0], d.qpos[1], yaw])
-            fell |= bool(d.qpos[2] < 0.15 or -R[2, 2] > -0.75)
-        return np.array(path), fell
-
-    for name, cmd, heading in (("stand", (0, 0, 0), False), ("walk 0.15 m/s", (0.15, 0, 0), True),
-                               ("turn left", (0.1, 0, 0.4), False), ("turn right", (0.1, 0, -0.4), False)):
-        p, fell = run(cmd, heading)
-        yaw = np.unwrap(p[:, 2])
-        print(f"  {name:14s} fell {fell}  speed {np.hypot(*(p[-1, :2] - p[200, :2])) / (seconds - 2):.3f} m/s  "
-              f"turning {(yaw[-1] - yaw[200]) / (seconds - 2):+.2f} rad/s")
-    for friction in (0.5, 0.3):
-        p, fell = run((0.22, 0, 0), True, friction=friction)
-        print(f"  walk 0.22 m/s at friction {friction}: fell {fell}")
-    for push in (0.3, 0.5):
-        falls = sum(run((0.1, 0, 0), True, push, s)[1] for s in range(16))
-        print(f"  two pushes of {push} m/s: {falls} of 16 fall")
+    policy = "v2", checkpoint_for("v2"), "cpu"
+    AinexEnv.scene_class = partial(MujocoScene, model=mujoco.MjModel.from_xml_string(xml), fresh=True)
+    walk, turns = compare.straight(*policy), compare.turning(*policy)
+    speeds = compare.tracking(*policy, speeds=(0.0, 0.05, 0.1, 0.15, 0.2, 0.25))
+    falls = 100 * np.mean(compare.robustness(*policy, n=2)["fall_rate"])
+    AinexEnv.scene_class = gs.Scene
+    print(f"  20 s straight ahead: {walk['distance_m']:.2f} m, {walk['heading_error_deg']:.1f} deg off course, "
+          f"fell {walk['fell']}")
+    print("  speed (m/s), asked: reached  ", ", ".join(f"{v}: {r['speed']:.2f}" for v, r in speeds.items()))
+    print("  turn rate (rad/s)            ", ", ".join(f"{w}: {r:+.2f}" for w, r in turns.items()))
+    print(f"  falls under two pushes, over 5 push speeds and 5 floor frictions: {falls:.0f} % of 50 robots")
 
 
 def main() -> None:
@@ -275,8 +217,9 @@ def main() -> None:
     xml = mjcf(URDF_DIR / "ainex_v2.urdf")
     state = torch.load(str(checkpoint_for("v2")), map_location="cpu")["model_state_dict"]
     actor = [(state[f"actor.{i}.weight"].numpy(), state[f"actor.{i}.bias"].numpy()) for i in (0, 2, 4, 6)]
+    gs.init(logging_level="warning", backend=gs.cpu)
     if args.check:
-        check(xml, actor)
+        check(xml)
 
     pack = Pack()
     links, _ = read_urdf(URDF_DIR / "ainex_v2.urdf")

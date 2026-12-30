@@ -5,12 +5,13 @@
                 measured, and fall rates over push speed x ground friction
     ablation    the policy trained again without one group of design choices: heading error,
                 speed-tracking error, fall rate and torque saturation per variant, the straight-walk
-                paths, and the fall rates that change
+                paths, and the fall rates of the two variants that fall most
     main        v1 against v2 (docs/design-notes.md): straight-walk paths and fall rates
+    engines     the same policies tested in Genesis and in MuJoCo (with ``--mujoco``)
 
 Labels in the JSON are ``<group>`` or ``<group>/s<seed>``; seeds are averaged.
 
-    python scripts/plot_compare.py results/compare.json --out docs/assets
+    python scripts/plot_compare.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json
 """
 from __future__ import annotations
 
@@ -52,6 +53,10 @@ def metric(res: dict, name: str) -> float:
     if name == "saturation":
         g = res["gait"]
         return float("nan") if g.get("fell") else 100 * g["torque_saturation"]
+    if name == "transport":
+        return float("nan") if res["gait"].get("fell") else res["gait"]["cost_of_transport"]
+    if name == "turning":
+        return 100 * float(np.mean([rate / float(asked) for asked, rate in res["turning"].items() if float(asked)]))
     raise KeyError(name)
 
 
@@ -140,7 +145,7 @@ def fig_main(G: dict, out: Path) -> None:
 
 
 def fig_ablation(G: dict, out: Path) -> None:
-    """The policy and its ablations: the scorecard, the paths and the fall rates that change."""
+    """The policy and its ablations: the scorecard, the paths and the fall rates of the two that fall most."""
     groups = [g for g in GROUPS[1:] if g in G]
     fig = plt.figure(figsize=(WIDTH["text"], 4.1))
     top = fig.add_gridspec(1, 4, left=0.07, right=0.985, bottom=0.62, top=0.94, wspace=0.42)
@@ -160,7 +165,7 @@ def fig_ablation(G: dict, out: Path) -> None:
     bottom = fig.add_gridspec(1, 3, width_ratios=[1.45, 1, 1], left=0.07, right=0.92, bottom=0.08, top=0.43,
                               wspace=0.35)
     paths_panel(fig.add_subplot(bottom[0]), G, groups, "(e) straight walking (colours as in a-d)", legend=False)
-    for k, g in enumerate(("v2-physics", "v2-robust")):
+    for k, g in enumerate(("v2-task", "v2-robust")):
         ax = fig.add_subplot(bottom[k + 1])
         im, grid = heat_panel(ax, G, g)
         ax.set_title(f"({'fg'[k]}) $-$ {ABLATIONS[g]}: {100 * grid.mean():.0f} % fall", loc="left",
@@ -172,9 +177,36 @@ def fig_ablation(G: dict, out: Path) -> None:
     save(fig, out / "compare_ablation")
 
 
+def fig_engines(G: dict, M: dict, out: Path) -> None:
+    """Every policy in both engines: one dot per seed; on the diagonal, the engine makes no difference."""
+    panels = [("falls", r"falls, push $\times$ friction (%)", 30, 10), ("turning", "turn rate reached (%)", 100, 50),
+              ("tracking", "speed error (%)", 60, 20), ("saturation", "torque at its limit (%)", 100, 50),
+              ("transport", "cost of transport", 22, 10)]
+    fig = plt.figure(figsize=(WIDTH["text"], 1.78))
+    gs = fig.add_gridspec(1, len(panels), left=0.055, right=0.99, bottom=0.36, top=0.88, wspace=0.42)
+    for k, (name, title, top, tick) in enumerate(panels):
+        ax = fig.add_subplot(gs[k])
+        low = -0.12 * top if name == "turning" else -0.03 * top
+        ax.plot([low, top], [low, top], "--", color=C["dark"], lw=0.7)
+        for g in GROUPS[1:]:
+            pairs = [(metric(a, name), metric(b, name)) for a, b in zip(G[g], M[g])]
+            ax.plot(*zip(*pairs), "o", ms=3.4, color=COLORS[g], alpha=0.85, mec="white", mew=0.3,
+                    label=ABLATIONS[g] if g == "v2" else f"$-$ {ABLATIONS[g]}", clip_on=False)
+        ax.set(xlim=(low, top), ylim=(low, top), xticks=range(0, top + 1, tick), yticks=range(0, top + 1, tick), aspect="equal")
+        ax.set_xlabel("Genesis")
+        ax.grid(True, axis="both", alpha=0.3)
+        if k == 0:
+            ax.set_ylabel("MuJoCo")
+        ax.set_title(f"({'abcde'[k]}) {title}", loc="left", fontsize=TYPE["tiny"])
+    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=5, frameon=False, fontsize=TYPE["tiny"],
+               handletextpad=0.2, columnspacing=1.6)
+    save(fig, out / "engines")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("results", type=Path)
+    ap.add_argument("--mujoco", type=Path, help="the same tests from scripts/compare_mujoco.py")
     ap.add_argument("--out", type=Path, default=Path("docs/assets"))
     args = ap.parse_args()
     apply_style()
@@ -182,7 +214,11 @@ def main() -> None:
     fig_results(G, args.out)
     fig_ablation(G, args.out)
     fig_main(G, args.out)
-    print(f"wrote {args.out}/results, compare_ablation and compare_main (.pdf / .png)")
+    names = ["results", "compare_ablation", "compare_main"]
+    if args.mujoco:
+        fig_engines(G, grouped(json.loads(args.mujoco.read_text())), args.out)
+        names.append("engines")
+    print(f"wrote {', '.join(names)} (.pdf / .png) to {args.out}")
 
 
 if __name__ == "__main__":

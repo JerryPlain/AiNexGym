@@ -1644,12 +1644,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": -41.7939678473132,
-   "torque_saturation": 0.5691666845019374,
-   "action_beyond_clip": 0.893690494298935,
-   "cost_of_transport": 15.665992492419589,
-   "peak_impact_bw": 2.669695300827624,
-   "contact_phase_match": 0.7478571428571429
+   "knee_ahead_mm": -42.51650054273861,
+   "torque_saturation": 0.9247619137593678,
+   "action_beyond_clip": 0.9035714324883052,
+   "cost_of_transport": 15.804866791365079,
+   "peak_impact_bw": 2.5265556937536937,
+   "contact_phase_match": 0.8078571428571428
   },
   "robustness": {
    "frictions": [
@@ -1668,39 +1668,39 @@
    ],
    "fall_rate": [
     [
-     1.0,
-     1.0,
-     1.0,
-     1.0,
-     1.0
-    ],
-    [
-     1.0,
-     1.0,
-     1.0,
-     1.0,
-     1.0
+     0.0,
+     0.0,
+     0.0625,
+     0.5,
+     0.4375
     ],
     [
      0.0,
-     0.0625,
+     0.0,
      0.4375,
-     0.5,
+     0.5625,
      0.75
     ],
     [
      0.0,
      0.0,
-     0.125,
      0.5625,
-     0.625
+     0.4375,
+     0.75
     ],
     [
      0.0,
      0.0,
      0.3125,
-     0.3125,
+     0.375,
      0.4375
+    ],
+    [
+     0.0,
+     0.0,
+     0.3125,
+     0.4375,
+     0.6875
     ]
    ]
   }
@@ -3350,11 +3350,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.40062109966363,
-   "torque_saturation": 0.104166669100523,
+   "knee_ahead_mm": 41.400632868920056,
+   "torque_saturation": 0.1147619059256145,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 6.027356295620986,
-   "peak_impact_bw": 6.77201677321635,
+   "cost_of_transport": 5.805451549173601,
+   "peak_impact_bw": 6.771955152221776,
    "contact_phase_match": 0.93
   },
   "robustness": {
@@ -5056,11 +5056,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.59422922081181,
-   "torque_saturation": 0.0934523832159383,
+   "knee_ahead_mm": 41.594213135540485,
+   "torque_saturation": 0.10309523950730051,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 5.314873293085073,
-   "peak_impact_bw": 1.9527312190560064,
+   "cost_of_transport": 5.244673079094194,
+   "peak_impact_bw": 1.95263216165075,
    "contact_phase_match": 0.93
   },
   "robustness": {
@@ -6762,11 +6762,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.10906307452492,
-   "torque_saturation": 0.10928571658475059,
+   "knee_ahead_mm": 41.11038215192301,
+   "torque_saturation": 0.11928571545651981,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 6.123293301536133,
-   "peak_impact_bw": 5.0661104357015265,
+   "cost_of_transport": 5.957668213256177,
+   "peak_impact_bw": 5.062631168577769,
    "contact_phase_match": 0.93
   },
   "robustness": {
@@ -8468,12 +8468,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.13642326157007,
-   "torque_saturation": 0.6157143054476806,
+   "knee_ahead_mm": 41.11225756417428,
+   "torque_saturation": 0.9172619085652488,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 15.208151116788809,
-   "peak_impact_bw": 7.531584318583493,
-   "contact_phase_match": 0.9114285714285715
+   "cost_of_transport": 16.366274447195547,
+   "peak_impact_bw": 3.926926090668368,
+   "contact_phase_match": 0.9364285714285714
   },
   "robustness": {
    "frictions": [
@@ -8492,18 +8492,32 @@
    ],
    "fall_rate": [
     [
-     1.0,
-     0.625,
-     0.5625,
-     0.1875,
-     0.5625
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
     ],
     [
      0.0,
-     0.5625,
-     0.5625,
-     0.5,
-     0.5625
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
     ],
     [
      0.0,
@@ -8511,20 +8525,6 @@
      0.0,
      0.0,
      0.0625
-    ],
-    [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
-    ],
-    [
-     0.0,
-     0.0,
-     0.0,
-     0.0,
-     0.0
     ]
    ]
   }
@@ -10174,12 +10174,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 40.58999927980559,
-   "torque_saturation": 0.5858333511118378,
+   "knee_ahead_mm": 40.5100229449038,
+   "torque_saturation": 0.9192857182877404,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 17.64081163602692,
-   "peak_impact_bw": 7.2683533441804205,
-   "contact_phase_match": 0.9207142857142857
+   "cost_of_transport": 17.971718630279625,
+   "peak_impact_bw": 6.107978996814124,
+   "contact_phase_match": 0.9042857142857142
   },
   "robustness": {
    "frictions": [
@@ -10198,39 +10198,39 @@
    ],
    "fall_rate": [
     [
-     1.0,
-     0.375,
-     0.1875,
-     0.375,
-     0.3125
-    ],
-    [
      0.0,
      0.0,
      0.0,
-     0.25,
-     0.3125
+     0.0,
+     0.0
     ],
     [
      0.0,
      0.0,
      0.0,
      0.0,
-     0.125
+     0.0
     ],
     [
      0.0,
      0.0,
      0.0,
      0.0,
-     0.0625
+     0.0
     ],
     [
      0.0,
      0.0,
      0.0,
      0.0,
-     0.0625
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0
     ]
    ]
   }
@@ -11880,12 +11880,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 40.517152707491604,
-   "torque_saturation": 0.6002381142122405,
+   "knee_ahead_mm": 40.503201893131646,
+   "torque_saturation": 0.9171428612300327,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 18.13265099596817,
-   "peak_impact_bw": 4.501202287011765,
-   "contact_phase_match": 0.925
+   "cost_of_transport": 17.974613856706245,
+   "peak_impact_bw": 5.008203596880888,
+   "contact_phase_match": 0.9307142857142857
   },
   "robustness": {
    "frictions": [
@@ -11905,17 +11905,10 @@
    "fall_rate": [
     [
      0.0,
-     0.625,
-     0.625,
-     0.5,
-     0.6875
-    ],
-    [
      0.0,
      0.0,
      0.0,
-     0.0,
-     0.125
+     0.0
     ],
     [
      0.0,
@@ -11923,6 +11916,13 @@
      0.0,
      0.0,
      0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     0.0,
+     0.0625
     ],
     [
      0.0,
@@ -13586,12 +13586,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 35.59937942906149,
-   "torque_saturation": 0.3530952479264566,
-   "action_beyond_clip": 0.8592857331037521,
-   "cost_of_transport": 7.619189385776399,
-   "peak_impact_bw": 27.443141840611705,
-   "contact_phase_match": 0.47785714285714287
+   "knee_ahead_mm": 36.20222335681319,
+   "torque_saturation": 0.9027381010566439,
+   "action_beyond_clip": 0.8566666688237872,
+   "cost_of_transport": 9.929385681497038,
+   "peak_impact_bw": 33.68421953534086,
+   "contact_phase_match": 0.4685714285714286
   },
   "robustness": {
    "frictions": [
@@ -15292,12 +15292,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 16.41848661005497,
-   "torque_saturation": 0.45059525385499,
-   "action_beyond_clip": 0.8748809694392341,
-   "cost_of_transport": 8.57560422932916,
-   "peak_impact_bw": 12.760563018492803,
-   "contact_phase_match": 0.47785714285714287
+   "knee_ahead_mm": 16.37052892175104,
+   "torque_saturation": 0.9297619146108628,
+   "action_beyond_clip": 0.8725000017881394,
+   "cost_of_transport": 9.552588914341014,
+   "peak_impact_bw": 13.683673346051348,
+   "contact_phase_match": 0.4735714285714286
   },
   "robustness": {
    "frictions": [
@@ -16998,12 +16998,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 23.16614355359759,
-   "torque_saturation": 0.37773810613368236,
-   "action_beyond_clip": 0.8314285923753466,
-   "cost_of_transport": 7.96336050251724,
-   "peak_impact_bw": 26.655909119046083,
-   "contact_phase_match": 0.4714285714285714
+   "knee_ahead_mm": 22.620484718520725,
+   "torque_saturation": 0.9138095322677068,
+   "action_beyond_clip": 0.8292857159035546,
+   "cost_of_transport": 8.983028891552834,
+   "peak_impact_bw": 30.997265883540898,
+   "contact_phase_match": 0.4742857142857143
   },
   "robustness": {
    "frictions": [
@@ -18704,11 +18704,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.353164073079824,
-   "torque_saturation": 0.08416666835546494,
+   "knee_ahead_mm": 41.353173612483914,
+   "torque_saturation": 0.08916666842997074,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 5.362287557039571,
-   "peak_impact_bw": 5.508905319589637,
+   "cost_of_transport": 5.268400520650803,
+   "peak_impact_bw": 5.509092832938718,
    "contact_phase_match": 0.94
   },
   "robustness": {
@@ -20410,11 +20410,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.39032413118652,
-   "torque_saturation": 0.09642857381275723,
+   "knee_ahead_mm": 41.390339742813794,
+   "torque_saturation": 0.1389285739724125,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 5.543658754356623,
-   "peak_impact_bw": 3.7824294965311247,
+   "cost_of_transport": 5.501430453446264,
+   "peak_impact_bw": 3.78240862490393,
    "contact_phase_match": 0.95
   },
   "robustness": {
@@ -22116,11 +22116,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.3225010383342,
-   "torque_saturation": 0.11261905008128711,
+   "knee_ahead_mm": 41.3225023288812,
+   "torque_saturation": 0.14214285921837602,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 5.817674251197202,
-   "peak_impact_bw": 5.614494218975296,
+   "cost_of_transport": 5.647518930623738,
+   "peak_impact_bw": 5.614280201972635,
    "contact_phase_match": 0.935
   },
   "robustness": {
@@ -23822,11 +23822,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.153508169310435,
-   "torque_saturation": 0.13250000350177288,
+   "knee_ahead_mm": 41.1535226367414,
+   "torque_saturation": 0.14166666731238364,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 6.293534747725059,
-   "peak_impact_bw": 14.395203681895495,
+   "cost_of_transport": 5.9686847408343215,
+   "peak_impact_bw": 14.395187779703347,
    "contact_phase_match": 0.97
   },
   "robustness": {
@@ -25528,12 +25528,12 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.30177165248564,
-   "torque_saturation": 0.12500000317181859,
+   "knee_ahead_mm": 41.29017755921398,
+   "torque_saturation": 0.13285714405987945,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 6.518016715264346,
-   "peak_impact_bw": 15.51591332390482,
-   "contact_phase_match": 0.9657142857142857
+   "cost_of_transport": 6.253422528511372,
+   "peak_impact_bw": 15.55582517583143,
+   "contact_phase_match": 0.9628571428571429
   },
   "robustness": {
    "frictions": [
@@ -27234,11 +27234,11 @@
   },
   "gait": {
    "fell": false,
-   "knee_ahead_mm": 41.20209842122026,
-   "torque_saturation": 0.12666666932404042,
+   "knee_ahead_mm": 41.2021266057023,
+   "torque_saturation": 0.14833333417773248,
    "action_beyond_clip": 0.0,
-   "cost_of_transport": 6.072473077628549,
-   "peak_impact_bw": 9.953090627949722,
+   "cost_of_transport": 5.959278378284866,
+   "peak_impact_bw": 9.953102554593833,
    "contact_phase_match": 0.97
   },
   "robustness": {

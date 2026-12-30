@@ -17,16 +17,22 @@
 takes a sideways push (2&times; slow motion) and stops. <a href="docs/assets/trailer.mp4">Full-resolution
 video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; **[Explained video](https://jerryplain.github.io/AiNexGym/#video)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
+**[Interactive demo](https://jerryplain.github.io/AiNexGym/)** &nbsp;·&nbsp; **[Explained video](https://jerryplain.github.io/AiNexGym/#video)** &nbsp;·&nbsp; [Results](#results) &nbsp;·&nbsp; [Design choices](#what-each-design-choice-is-worth) &nbsp;·&nbsp; [Second engine](#the-same-policies-in-a-second-physics-engine) &nbsp;·&nbsp; [How it works](#how-it-works) &nbsp;·&nbsp; [Installation](#installation) &nbsp;·&nbsp; [Quick start](#quick-start)
 
 </div>
 
 ---
 
-AiNexGym trains an end-to-end walking policy for the [Hiwonder AiNex](https://www.hiwonder.com/collections/all/products/ainex),
-a 24-joint humanoid about 40 cm tall, in the [Genesis](https://github.com/Genesis-Embodied-AI/Genesis) physics
-engine. One network reads the robot's proprioception and a gait clock and drives the 12 leg joints at 100 Hz. It
-learns with PPO from 4096 robots simulated side by side on one GPU, in about four hours.
+**Why.** A humanoid of 40 cm tips over easily. Floors differ, motors are not exact, and nobody can write a rule for
+every bump, so the walk has to be learned, and it is learned in simulation, where falling costs nothing. But a
+simulator teaches only what is put into it. Leave one thing out and the robot still walks, only that it ignores a
+turn command, drives its motors at their limit all the time, or falls when it is pushed.
+
+**What.** AiNexGym trains a walking policy that has none of these faults and measures which design choice prevents
+which of them. One network reads the joints, the tilt of the body, the command and a gait clock, and drives the 12
+leg joints of the [Hiwonder AiNex](https://www.hiwonder.com/collections/all/products/ainex) 100 times a second. It
+learns with PPO from 4096 robots simulated side by side in
+[Genesis](https://github.com/Genesis-Embodied-AI/Genesis) on one GPU, in about four hours.
 
 - **Steerable.** It follows a forward speed and a turn rate, stands still on a zero command, and ends a 20 s walk
   within about 2&deg; of the heading it was given.
@@ -34,8 +40,10 @@ learns with PPO from 4096 robots simulated side by side on one GPU, in about fou
   floors from slippery (friction 0.3) to grippy (1.2).
 - **Explained.** Each group of design choices is taken out and the policy trained again, with three seeds, to
   measure what that choice is worth.
-- **Playable.** The trained network runs live in the [interactive demo](https://jerryplain.github.io/AiNexGym/),
-  in MuJoCo, a physics engine it was never trained in.
+- **Checked twice.** All these policies take the same tests in [MuJoCo](https://mujoco.org), a physics engine none
+  of them was trained in. The policy does not fall there either, and every design choice keeps its worth.
+- **Playable.** The trained network runs live, in your browser, in the
+  [interactive demo](https://jerryplain.github.io/AiNexGym/).
 
 <table>
 <tr>
@@ -72,8 +80,8 @@ push speed and ground friction (16 robots per cell and seed).</sub>
 | **Gait** | foot contacts that match the gait clock | 93 % |
 | | knee ahead of the hip-ankle line (a knee that bends forward) | +41 mm |
 | | peak foot impact | 4.6 &plusmn; 2.0 body weights |
-| **Effort** | time a leg motor spends at its torque limit | 10 &plusmn; 1 % |
-| | cost of transport | 5.8 &plusmn; 0.4 |
+| **Effort** | time a leg motor spends at its torque limit | 11 &plusmn; 1 % |
+| | cost of transport | 5.7 &plusmn; 0.3 |
 
 **Where there is room.** The robot walks slower than asked at every speed and turns at three quarters of the rate
 asked, so an outer loop has to close the last gap, as the heading loop does in the straight walk. It also lands
@@ -98,27 +106,53 @@ place (three seeds each, same tests). Group F stays on in every variant.
 
 | trained | heading error<br>(deg) &darr; | speed error<br>(%) &darr; | turn rate<br>reached (%) &uarr; | falls<br>(%) &darr; | torque at<br>limit (%) &darr; | cost of<br>transport &darr; |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **with the full design** | 2.1&nbsp;&plusmn;&nbsp;1.4 | 13.5&nbsp;&plusmn;&nbsp;0.8 | 76&nbsp;&plusmn;&nbsp;3 | 0 | 10&nbsp;&plusmn;&nbsp;1 | 5.8&nbsp;&plusmn;&nbsp;0.4 |
-| without robot and motor model (A, B) | 1.6&nbsp;&plusmn;&nbsp;0.3 | 33.8&nbsp;&plusmn;&nbsp;6.8 | 40&nbsp;&plusmn;&nbsp;3 | 14&nbsp;&plusmn;&nbsp;4 | 60&nbsp;&plusmn;&nbsp;1 | 17.0&nbsp;&plusmn;&nbsp;1.3 |
-| without reward and command design (C, D) | 65.2&nbsp;&plusmn;&nbsp;53.1 | 37.2&nbsp;&plusmn;&nbsp;4.9<sup>*</sup> | 3&nbsp;&plusmn;&nbsp;9 | 4&nbsp;&plusmn;&nbsp;1 | 39&nbsp;&plusmn;&nbsp;4 | 8.1&nbsp;&plusmn;&nbsp;0.4 |
-| without turn commands and heading (D) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0&nbsp;&plusmn;&nbsp;1 | 10&nbsp;&plusmn;&nbsp;1 | 5.6&nbsp;&plusmn;&nbsp;0.2 |
-| without randomisation (E) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 13&nbsp;&plusmn;&nbsp;5 | 13 | 6.3&nbsp;&plusmn;&nbsp;0.2 |
+| **with the full design** | 2.1&nbsp;&plusmn;&nbsp;1.4 | 13.5&nbsp;&plusmn;&nbsp;0.8 | 76&nbsp;&plusmn;&nbsp;3 | 0 | 11&nbsp;&plusmn;&nbsp;1 | 5.7&nbsp;&plusmn;&nbsp;0.3 |
+| without robot and motor model (A, B) | 1.6&nbsp;&plusmn;&nbsp;0.3<sup>1</sup> | 33.8&nbsp;&plusmn;&nbsp;6.8 | 40&nbsp;&plusmn;&nbsp;3 | 0.2&nbsp;&plusmn;&nbsp;0.2 | 92 | 17.4&nbsp;&plusmn;&nbsp;0.8 |
+| without reward and command design (C, D) | 65.2&nbsp;&plusmn;&nbsp;53.1 | 37.2&nbsp;&plusmn;&nbsp;4.9<sup>2</sup> | 3&nbsp;&plusmn;&nbsp;9 | 4.5&nbsp;&plusmn;&nbsp;1.3 | 92&nbsp;&plusmn;&nbsp;1 | 9.5&nbsp;&plusmn;&nbsp;0.4 |
+| without turn commands and heading (D) | 14.6&nbsp;&plusmn;&nbsp;6.3 | 9.1&nbsp;&plusmn;&nbsp;0.7 | 0 | 0.5&nbsp;&plusmn;&nbsp;0.7 | 12&nbsp;&plusmn;&nbsp;2 | 5.5&nbsp;&plusmn;&nbsp;0.2 |
+| without randomisation (E) | 1.6&nbsp;&plusmn;&nbsp;0.8 | 10.7&nbsp;&plusmn;&nbsp;1.5 | 85&nbsp;&plusmn;&nbsp;5 | 12.8&nbsp;&plusmn;&nbsp;4.9 | 14&nbsp;&plusmn;&nbsp;1 | 6.1&nbsp;&plusmn;&nbsp;0.1 |
 
-<sub><sup>*</sup> one of the three seeds fell during the speed test and is left out of this mean.</sub>
+<sub><sup>1</sup> this number is luck, see [the second engine](#the-same-policies-in-a-second-physics-engine).
+<sup>2</sup> one of the three seeds fell during the speed test and is left out of this mean.</sub>
 
 <p align="center"><img src="docs/assets/compare_ablation.png" width="100%" alt="Ablation scorecard, paths and fall rates"></p>
 
 <sub>(a)-(d) One bar per variant, one dot per seed; a run that falls during a test counts as 100 % speed error.
 (e) Straight-walking paths of every seed. (f)-(g) Fall rates of the two variants that fall most.</sub>
 
-- **The robot and motor model** makes the motors usable. Without it they sit at their torque limit 60 % of the time,
-  the walk costs three times the energy, and the robot falls on slippery floors.
+- **The robot and motor model** makes the motors usable. Without it they push at their torque limit 92 % of the time
+  instead of 11 %, the walk costs three times the energy, and it is 34 % off the speed asked instead of 14 %.
 - **Rewards and commands** make the robot steerable. Without them it hardly turns when asked (3 %) and loses its
-  heading (by 14&deg;, 43&deg; and 138&deg; over the three seeds).
+  heading (by 14&deg;, 43&deg; and 138&deg; over the three seeds). The rewards also keep the motors off their limit.
 - **Turn commands and heading** alone account for the turning. Without them the robot ignores a turn command and
   drifts by 15&deg; in 20 s, while it tracks forward speed slightly better.
 - **Randomisation** makes the walk robust. Without it 13 % of the robots fall, almost all under the strongest
   pushes, although tracking on a clean floor is a little better: that is the price of robustness.
+
+### The same policies in a second physics engine
+
+A policy that is trained and tested in one simulator may have learned that simulator instead of walking. So the 15
+policies of the table take the same tests in [MuJoCo](https://mujoco.org), without any new training. The commands,
+the pushes, the motor law and the metrics are the same code; only the physics behind them is exchanged
+([`mujoco_robot.py`](src/ainexgym/mujoco_robot.py)).
+
+<p align="center"><img src="docs/assets/engines.png" width="100%" alt="Results of 15 policies in Genesis against MuJoCo, close to the diagonal"></p>
+
+<sub>One dot per trained policy: its result in Genesis (across) and in MuJoCo (up). On the dashed line, the engine
+makes no difference.</sub>
+
+- **The policy walks as well as at home.** No falls in the same 1200 walks, 2.4 &plusmn; 1.8&deg; off its heading,
+  13.4 &plusmn; 0.7 % off the speed asked, 76 &plusmn; 5 % of the turn rate asked.
+- **Each design choice keeps its worth.** Of the 44 comparisons in which all seeds of one variant beat all seeds of
+  another in Genesis, 38 come out the same way in MuJoCo and none the other way round.
+- **One number was luck.** Without the robot and motor model, the robot is 1.6&deg; off its heading in Genesis but
+  10.6 &plusmn; 9.2&deg; in MuJoCo, and 7.2 &plusmn; 2.1&deg; when the Genesis test itself is repeated on a CPU.
+
+Genesis follows MuJoCo's law of contact, so this rules out quirks of one implementation; it does not replace a test on
+the real robot. Changing the physics itself gives the same picture. With half the time step, another friction cone or
+softer contacts, the policy never falls, and with sensor readings that arrive one physics step (5 ms) earlier, it falls
+in 1 of 1200 walks. The policies trained without randomisation fall in 11 to 14 % of the walks, and in 36 % once the
+readings arrive earlier: they have learned the timing of their simulator, too.
 
 ## Installation
 
@@ -157,8 +191,9 @@ python scripts/train.py --variant v2-physics --seed 1
 export PYOPENGL_PLATFORM=egl
 python scripts/compare.py --device cuda:0 --policy v1=v1:checkpoints/ainex_walk/model_1900.pt \
     --policy v2/s1=v2:logs/v2_s1/model_3000.pt --out docs/data/compare.json    # add every seed and ablation
-python scripts/compare_tables.py docs/data/compare.json                         # the tables above
-python scripts/plot_compare.py docs/data/compare.json --out docs/assets
+python scripts/compare_mujoco.py --jobs 8            # the 15 policies in MuJoCo, on the CPU, about 10 min
+python scripts/compare_tables.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json    # the tables above
+python scripts/plot_compare.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json      # and the figures
 python scripts/render_demos.py --variant v2 --checkpoint checkpoints/ainex_walk_v2/model.pt \
     --v1-checkpoint checkpoints/ainex_walk/model_1900.pt --out docs/demo/clips
 python scripts/render_hero.py --variant v2 --out docs/assets/hero.gif
@@ -196,6 +231,7 @@ AiNexGym/
 │   ├── config.py           # task variants, PPO settings
 │   ├── policy.py           # load a checkpoint as an inference policy
 │   ├── render.py           # headless cameras
+│   ├── mujoco_robot.py     # the same robot in MuJoCo, behind the calls of a Genesis scene
 │   ├── viz.py              # figure style
 │   └── assets/             # the AiNex model and its meshes
 ├── scripts/                # train, play, teleop, evaluate, compare, figures, demos
