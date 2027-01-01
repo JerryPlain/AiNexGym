@@ -23,20 +23,19 @@ video</a> &middot; rendered by <code>scripts/render_trailer.py</code>.</sub>
 
 ---
 
-In this project, a small humanoid robot learns to walk in simulation. The robot is the
+AiNexGym teaches a small humanoid robot to walk in simulation. The robot is the
 [Hiwonder AiNex](https://www.hiwonder.com/collections/all/products/ainex), which is about 40 cm tall. A neural network
-controls its legs and is trained with reinforcement learning, which means that the robot tries out movements, receives a
-reward for good walking, and repeats more often what was rewarded. After the training it walks at a given speed, turns
-and stands still on command, and stays on its feet when it is pushed or when the floor is slippery.
+controls its legs. It is trained with reinforcement learning, which means that the robot tries out movements, receives a
+reward for good walking, and repeats more often what was rewarded.
 
-How well this works depends on how the training is set up. If a part of the setup is left out, the robot still walks, but
-depending on the part it ignores the command to turn, runs its motors at their limit almost all the time, or falls when
-it is pushed. We therefore measured which design choice prevents which of these faults.
+- After the training, the robot walks at a given speed, turns and stands still on command. It did not fall once in 1,200
+  test walks with pushes, on floors between slippery and grippy.
+- The same policy passes the same tests in [MuJoCo](https://mujoco.org), a second simulator in which it was never trained.
+- We also trained four variants in which one part of the design is missing. They show what each part is for. Without
+  random changes in the simulation, for example, 13 % of the robots fall, and without turn commands the robot never
+  learns to turn.
 
-In 1200 test walks with pushes, on floors between slippery and grippy, the robot did not fall once. After 20 seconds of
-walking straight ahead, it is about 2&deg; off the direction that it was given. We repeated the tests in
-[MuJoCo](https://mujoco.org), a second simulator in which it was never trained, and it did not fall there either. All
-results come from simulation, so they do not replace a test on the real robot.
+All results come from simulation, and a test on the real robot is still missing.
 
 <table>
 <tr>
@@ -53,140 +52,100 @@ results come from simulation, so they do not replace a test on the real robot.
 
 ## Motivation
 
-A humanoid robot of this size tips over easily. While it walks, it stands on one foot most of the time, the floor is not
-the same everywhere, its motors are not exact, and sometimes somebody bumps into it. It would be hard to write down a
-rule for every such situation. We therefore let the robot learn to walk in simulation, where thousands of robots can
-practise at the same time and a fall costs nothing.
+A robot of this size tips over easily. It stands on one foot most of the time while it walks, the floor is not the same
+everywhere, its motors are not exact, and sometimes somebody bumps into it. Writing down a rule for every such situation
+would be hard. In simulation, thousands of robots can practise at the same time, and a fall costs nothing.
 
-However, the robot only learns what the simulation contains. If it never receives a command to turn there, it cannot
-find out what such a command means, and if it is never pushed, it does not learn to catch itself. This is why the result
-depends on many design choices, from the model of the motors to the reward. To measure what they contribute, we also
-trained the robot without one group of these choices at a time and compared the results. This is called an *ablation
-study*.
+However, the robot only learns what the simulation contains. If it is never told to turn, it cannot find out what this
+command means, and if it is never pushed, it does not learn to catch itself. The result therefore depends on many design
+choices, from the model of the motors to the reward. This project measures what they contribute.
 
 ## Method
 
-The figure shows how the policy controls the robot and how it is trained. Below are one robot at four stages of its
-training, two of the design choices, and the results in a second simulator.
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="Pipeline in five parts. a: the policy reads five observations with 61 values each and chooses 12 target angles, and a PD controller turns them into torques. b: 4,096 robots train at once, each with its own floor, mass and motors. c: the reward of one second of walking, made of gait, command, posture and smooth motion. d: PPO compares the outcome of a try with the expectation of the critic. e: four variants in which one part of the design is replaced."></p>
 
-<p align="center"><img src="docs/assets/overview.png" width="100%" alt="a: the control loop. The policy reads five observations with 61 values each and chooses 12 target angles, and a PD controller turns them into torques. b: the training with 4096 different robots, the parts of the reward, and PPO with a critic. c: the same robot after 0, 100, 400 and 3000 iterations. It falls with the untrained network and later walks 0.27, 0.42 and 0.50 m in 4 seconds. d: of 240 pushed robots, none falls with the full design and 101 fall without randomisation. e: paths of robots that are told to turn left, go ahead and turn right. f: results in Genesis and in MuJoCo."></p>
+<sub>The trained policy controls the legs (a). It learns this with 4,096 simulated robots (b), a reward for good walking (c) and the algorithm PPO (d). The variants (e) show what each part of the design is for.</sub>
 
-<sub>(a) A hundred times per second, the policy &pi;<sub>&theta;</sub> reads the last five observations. Each of them
-has 61 values (blue is positive, orange is negative), among them how far the joints are from a reference gait and what
-the policy chose last. It answers with a target angle <i>q</i><sup>*</sup> for each of the 12 leg joints, and a PD
-controller turns the target angles into motor torques <i>&tau;</i>. The curves show the right knee during one second.
-(b) For the training, 4,096 robots walk with the same policy in simulation. Each has its own floor, mass and motors (the
-dots are eight of them), and from time to time a robot is pushed (red arrows). The reward <i>r<sub>t</sub></i> adds up
-points for a regular gait, for following the command, and for an upright and smooth movement. The critic <i>V</i>
-predicts how much reward is still to come. In the three tries, the robot starts in the same state and gets the same
-push, but its actions are changed a little at random. <i>R</i> &minus; <i>V</i> says how much better or worse a try
-turned out than predicted. PPO averages such differences over shorter and longer periods (<i>A<sub>t</sub></i>) and
-changes the weights <i>&theta;</i> so that actions with <i>A<sub>t</sub></i> &gt; 0 become more likely. Here
-<i>&rho;<sub>t</sub></i> is the probability of an action under the new policy, divided by the one under the old policy.
-(c) The robot is told to walk at 0.15 m/s and receives the same push at every stage of one training. (d) Each robot is
-pushed with 0.4 m/s. The three blocks are three trainings, and the five columns of a block are five floors, from
-slippery to rough. The red robots fell. (e) Paths during 8 s at 0.1 m/s, seen from above. A policy that was trained
-without turn commands walks almost straight ahead, whatever it is told. (f) Mean of three trainings. The walks are on
-five different floors and with pushes of up to 0.4 m/s. MuJoCo was never used in the training.</sub>
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
 
-The following sections explain the method with one example, a robot that is told to walk straight ahead at 0.15 m/s.
+- **(a)** The policy π<sub>θ</sub> reads the last five observations. The cells show one recorded reading, with negative values in violet, positive values in green, and stronger colours for values that are large within their row. Among them are a gait clock, the command *v*\* and the difference between the joint angles and a reference gait. The action *a<sub>t</sub>* moves the target angles *q*\* of the 12 leg joints away from a bent stance *q*<sub>0</sub>, and a PD controller turns the targets into motor torques *τ*. The curves show the right knee during one second.
+- **(b)** In training, the same policy walks 4,096 robots in Genesis. Each of them has its own floor, mass and motors (the dots are eight recorded robots), half of them act 10 ms late, and every 4 s a robot gets a push of up to 0.3 m/s.
+- **(c)** The reward of one recorded second is 7.87. Most of it is paid for the gait, which means that hips, knees and ankles follow the reference and that the feet touch the floor at the right time (black: contact, grey: gait clock), and for following the command. The green dots are measured values.
+- **(d)** PPO compares what happened with what the critic *V<sub>φ</sub>* had expected. In the 36 tries, the robot starts in the same state and gets the same push of 0.42 m/s, and only the random part of its actions differs. Each curve adds the reward earned so far to what the critic still expects. Nine robots fell. Actions with an advantage *A<sub>t</sub>* > 0 become more likely, where *ρ<sub>t</sub>* is the probability of an action under the new policy divided by the one under the old policy. The critic is only needed in training, so it may also read values that the robot cannot measure.
+- **(e)** In each variant, one part of the design is replaced by a simpler setting, and everything else stays the same. Robot and motors: stiff position control, whose motors reach their limit at an error of 1.1°, and the original collision shapes and joint limits. Reward and commands: a much narrower reward for the speed, straight knees as the basic stance, and no turn commands. Turn commands: the robot is only told to walk straight ahead or sideways. Randomisation: all robots live in the same world (red marks).
 
-### Policy and PD controller
+</details>
 
-While it walks, the robot has to correct its balance all the time. A neural network, which is called the *policy*,
-therefore decides a hundred times per second how the legs should move next. It reads the command, how the torso leans
-and turns, the angles and velocities of the leg joints, and a gait clock, which says which foot should be on the ground.
-Its output is a target angle for each of the 12 leg joints. The arms and the head are held still.
+### (a) Policy and motors
 
-A target angle alone does not move a joint. A *PD controller* turns it into a motor torque, which pulls the joint
-towards the target like a spring and slows it down like a damper:
+The *policy* is the neural network that controls the robot. A hundred times per second, it reads the command, the tilt and
+rotation of the torso, the angles and speeds of the leg joints, and a clock that says which foot should be on the floor. It
+answers with a target angle $`q^*`$ for each of the 12 leg joints. The arms and the head are held still.
+
+A *PD controller* turns each target angle into a motor torque. It pulls the joint towards the target like a spring and
+slows it down like a damper:
 
 ```math
 \tau = k_p\,(q^* - q) - k_d\,\dot q, \qquad |\tau| \le 4\ \text{N m}
 ```
 
-Here $`q^*`$ is the target angle, $`q`$ the angle of the joint and $`\dot q`$ its velocity. The gains are
-$`k_p = 30`$ N&middot;m/rad and $`k_d = 1`$ N&middot;m&middot;s/rad. A knee that is 5&deg; away from its target, for
-example, is pulled towards it with 2.6 N&middot;m. The motor reaches its limit of 4 N&middot;m only when the error is
-larger than 7.6&deg;.
+With our gain $`k_p = 30`$ N&middot;m/rad, a knee that is 5&deg; away from its target is pulled with 2.6 N&middot;m, and the
+motor reaches its limit only at an error of 7.6&deg;. A much stiffer controller would reach the limit at about 1&deg;, and
+the motors would then jump between full torque in one direction and full torque in the other.
 
-### Robot and motor model
+### (b) 4,096 different robots
 
-If the PD controller were much stiffer, an error of about 1&deg; would already lead to the full torque, and the motor
-would work like a switch between full torque forwards and full torque backwards. The original model of the robot also
-causes trouble, because the collision shapes of some parts inside the hip overlap. The simulator pushes these parts
-apart all the time, with a force of about 210 times the weight of the robot.
+The policy is trained in [Genesis](https://github.com/Genesis-Embodied-AI/Genesis) on 4,096 robots at the same time. No
+simulation is exact, so every robot gets a slightly different one. Some walk on a slippery floor with weak motors, others
+are heavier or react 10 ms late, and every four seconds each robot is pushed. This is called *domain randomisation*. The
+policy is not told these values and has to find a way of walking that works for all of them.
 
-We therefore use the soft controller described above, remove the contacts between the hidden parts, and limit the joints
-to the range of a human leg, so that the knees cannot bend backwards. Without these changes, the motors are at their
-torque limit 92 % of the time instead of 11 %, and the robot needs three times the energy for the same distance.
+Every three seconds, each robot receives a new command. Half of the robots are told to hold a direction, and a simple
+controller computes the turn rate for them. One robot in ten is told to stand still.
 
-### Reward
+### (c) Reward
 
-It would be hard to prescribe how every joint has to move at every moment, but it is possible to describe good walking.
-In reinforcement learning, this description is the *reward*, a number that the robot receives at every time step. Our
-reward is high when the legs follow the gait clock and a simple reference step, when the robot moves as commanded, and
-when its body stays upright. Jerky movements and high torques are penalised. The reward is the sum of several such terms,
-which are adapted from [Humanoid-Gym](https://github.com/roboterax/humanoid-gym).
+The reward is a number that says how good the last moment was. Most of it is paid for a regular gait, in which the joints
+follow a simple reference step and the feet touch the floor when the clock says so, and for following the command. Smaller
+parts are paid for an upright posture and for smooth movements. The terms are adapted from
+[Humanoid-Gym](https://github.com/roboterax/humanoid-gym).
 
-A term only helps the training if a small improvement already increases the reward. The term for the right speed is
-therefore a wide Gaussian curve around the commanded velocity $`v^*`$:
+A term only helps if a small improvement already earns more. The term for the speed is therefore a wide Gaussian curve
+around the commanded velocity $`v^*`$:
 
 ```math
 r = \exp\left(-\frac{\lVert v^* - v \rVert^2}{\sigma^2}\right), \qquad \sigma = 0.1\ \text{m/s}
 ```
 
-If the robot is told to walk at 0.15 m/s but stands still, this term gives 0.11. At 0.10 m/s it already gives 0.78, so
-walking a little faster pays off. With a much narrower curve, the reward would be close to zero in both cases, and there
-would be nothing to learn from the difference.
+A robot that should walk at 0.15 m/s but stands still gets 0.11 from this term, and at 0.10 m/s it already gets 0.78. With
+a much narrower curve, both values would be close to zero, and there would be nothing to learn from the difference.
 
-### Commands
+### (d) Training with PPO
 
-A network learns the meaning of an input only if this input changes during the training. If the commanded turn rate is
-always zero, the policy later ignores it. Every robot therefore receives a new random speed and turn rate every three
-seconds, and one robot in ten is told to stand still. Half of the robots receive a *heading*, that is a direction to walk
-in, instead of a turn rate. A simple controller then computes the turn rate that keeps them in this direction. If a robot
-has turned 10&deg; to the left, for example, it is told to turn right at 5&deg; per second. The same controller is used
-in the test of the straight walk.
+A good movement often pays off only later, for example because the robot does not fall a second afterwards. A second
+network, the *critic*, therefore predicts how much reward is still to come. During the training, the robots change their
+actions a little at random. If the outcome is better than the critic predicted, these actions become more likely, and
+otherwise less likely.
 
-Without turn commands and headings in the training, the robot does not turn at all when it is told to, and after 20
-seconds of walking straight ahead it is 15&deg; off its heading. If the reward is simplified as well, it is 65&deg; off
-on average, and its motors are at their torque limit 92 % of the time.
-
-### Training with PPO
-
-A good movement often pays off only later, for example because the robot does not fall a second afterwards. The policy is
-therefore trained together with a second network, the *critic*, which predicts how much reward is still to come. The
-robots change their actions a little at random. If the outcome is better than the critic predicted, the changed actions
-become more likely, and otherwise less likely. The algorithm that we use for this is *proximal policy optimization*
-(PPO). It keeps every update small, so that the policy does not lose what it has already learned:
+The algorithm is *proximal policy optimization* (PPO). It keeps every update small, so that the policy does not lose what
+it has already learned:
 
 ```math
 \max\ \mathbb E\Big[\min\big(\rho A,\ \mathrm{clip}(\rho,\ 0.8,\ 1.2)\,A\big)\Big]
 ```
 
-Here $`A`$ is how much better an action turned out than predicted, and $`\rho`$ is how much more likely it is with the
-new policy than with the old one. Because $`\rho`$ is clipped, a change of more than 20 % brings no further gain.
+Here $`A`$ is how much better an action turned out than predicted, and $`\rho`$ is how much more likely it is with the new
+policy than with the old one. Because $`\rho`$ is clipped, a change of more than 20 % brings no further gain. The critic is
+needed only in training, so it may also read values that a real robot cannot measure, such as the friction of the floor.
+One training takes about four hours on one GPU.
 
-We simulate 4096 robots at the same time in [Genesis](https://github.com/Genesis-Embodied-AI/Genesis), and the training
-takes about four hours on one GPU.
+### (e) Variants
 
-### Domain randomisation
-
-No simulation is exact, and a policy that has practised with one robot on one floor can fail as soon as something is
-different. With *domain randomisation*, every robot is simulated a little differently. One of them may walk on a slippery
-floor with weak motors, while another one is heavier and its motors react late. The sensor readings are noisy, and every
-four seconds each robot is pushed in a random direction.
-
-The policy is not told these values and has to find a way of walking that works for all of them. The critic is told the
-values, because it is needed only during the training and predicts better with them. This combination is called an
-*asymmetric actor-critic*, where the actor is the policy. Without the randomisation, 13 % of the robots fall in the
-tests with pushes, and with it none of them does.
-
-### Overview of the design choices
-
-The [design notes](docs/design-notes.md) explain every choice with its formulas and measurements, and the
-[demo page](https://jerryplain.github.io/AiNexGym/#how) shows the main parts of the method in pictures.
+To find out what the parts of the design contribute, we replaced one part at a time by a simpler setting and trained the
+robot again. This is called an *ablation study*, and its results are [below](#ablation-study). The table lists the design
+choices, and the [design notes](docs/design-notes.md) explain each of them with formulas and measurements.
 
 | | design choice | purpose |
 |---|---|---|
@@ -196,6 +155,8 @@ The [design notes](docs/design-notes.md) explain every choice with its formulas 
 | [commands](docs/design-notes.md#d-commands-the-policy-only-learns-inputs-that-vary) | random turn rates; half of the robots hold a heading | the policy learns what a turn command means |
 | [randomisation](docs/design-notes.md#e-robustness-train-on-every-robot-and-floor-it-may-meet) | random friction, mass, motors, delay, sensor noise and pushes | the robot stays on its feet after a push and on a slippery floor |
 | [training data](docs/design-notes.md#f-training-pipeline-the-learner-must-see-correct-data) | when one robot starts again, only its own stored measurements are cleared; the outputs of the policy are kept inside their range | the policy learns from correct data, and every output has an effect |
+
+### Inputs, reward terms and settings
 
 <details>
 <summary><b>Inputs of the policy and their purpose</b></summary>
@@ -263,16 +224,29 @@ weights are in [`config.py`](src/ainexgym/config.py) and the formulas in [`rewar
 
 ## Results
 
-The policy was trained three times with different random seeds. Every number is the mean of the three trainings, followed
-by the standard deviation. The tests run in Genesis without randomisation, so the only disturbances are the ones that the
-table names.
+<p align="center"><img src="docs/assets/results.png" width="100%" alt="Results in seven parts. a: one robot after 0, 100, 400 and 3,000 iterations of training. b: reward and time until a fall over the training. c: six measurements for five designs. d: robots that fell after a push, none with the full design and 101 of 240 without randomisation. e, f: paths when walking straight and when turning. g: speeds and turn rates in Genesis and MuJoCo."></p>
 
-<p align="center"><img src="docs/assets/results.png" width="100%" alt="Paths of the straight walk, commanded against measured speed, commanded against measured turn rate, and a table of falls that contains only zeros"></p>
+<sub>The robot during the training (a, b), the full design compared with the four variants (c to f), and the full design in two simulators (g).</sub>
 
-<sub>(a) Top view of 20 s of walking at 0.15 m/s, with one line for each training. (b), (c) Commanded speed and turn rate
-("asked") against the measured ones, with one dot for each training. (d) Percentage of robots that fall in 10 s of
-walking when they are pushed after 3 s and 6 s, for every push speed and ground friction (16 robots per cell and
-training).</sub>
+<details>
+<summary>What each part of the figure shows</summary>
+<br>
+
+- **(a)** The same robot is told to walk at 0.15 m/s and gets the same push at four stages of one training.
+- **(b)** Mean reward per episode and mean time until the robot falls, with new commands, pushes and worlds in every episode. An episode lasts at most 10 s. The dashed lines mark the stages in (a).
+- **(c)** Five designs in the same tests, with bars and numbers for the mean and a dot for each of the three trainings. In the variants, one part of the full design is replaced by a simpler setting. The heading is measured after 20 s of walking straight ahead, the turn rate is the share of the commanded rate that was reached, and the falls are counted over 1,200 walks with pushes of up to 0.4 m/s on five floors. Without the motor model, the motors are at their torque limit 92 % of the time. Its small heading error is chance, because it is 7° when the test is repeated on a CPU and 11° in MuJoCo. Without the reward design, one of the three policies fell in the speed test and is left out of that mean.
+- **(d)** Each dot is one robot after the strongest push, and red robots fell. The three blocks are the three trainings, and the five columns of a block are five floors from slippery to rough.
+- **(e)** Paths of all trainings in 20 s, seen from above.
+- **(f)** Paths during 8 s at 0.1 m/s. A policy that was trained without turn commands walks almost straight ahead whatever it is told.
+- **(g)** The three policies of the full design were trained in Genesis and took the same tests in MuJoCo. Commanded speeds and turn rates are on the horizontal axes, measured ones on the vertical axes, and a perfect robot would lie on the grey line. None of the robots fell in 1,200 walks in either simulator.
+
+</details>
+
+The policy was trained three times with different random seeds. In the tables, every number is the mean of the three
+trainings, followed by the standard deviation. The tests run without randomisation, so the only disturbances are the ones
+that the tables name.
+
+### Tests of the full design
 
 | | test | result |
 |---|---|:---:|
@@ -288,17 +262,15 @@ training).</sub>
 | **Effort** | time that a leg motor spends at its torque limit | 11 &plusmn; 1 % |
 | | cost of transport (energy per metre, divided by the weight) | 5.7 &plusmn; 0.3 |
 
-The robot of the example keeps its direction but walks a little too slowly, so it covers 2.68 m in 20 seconds instead of
-3 m.
+The robot keeps its direction but walks a little too slowly, so it covers 2.68 m in 20 seconds instead of 3 m.
 
-In the robustness test, 400 robots per training walk for 10 seconds and are pushed twice in random directions. A push
-changes the velocity of the robot at once, by up to 0.4 m/s, and the floors range from slippery (friction 0.3) to grippy
-(1.2). None of the 1200 robots fell.
+In the test with pushes, 400 robots per training walk for 10 seconds and are pushed twice in random directions. A push
+changes the velocity of the robot at once by up to 0.4 m/s, and the friction of the floor ranges from 0.3 (slippery) to 1.2
+(grippy). None of the 1,200 robots fell.
 
 ### Ablation study
 
-For the ablation study, one group of design choices at a time was replaced by a simpler setting. Each variant was trained
-three times and took the same tests as the full design.
+Each variant was trained three times and took the same tests as the full design.
 
 | variant | heading error<br>(deg) &darr; | speed error<br>(%) &darr; | turn rate<br>reached (%) &uarr; | falls<br>(%) &darr; | torque at<br>limit (%) &darr; | cost of<br>transport &darr; |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -313,32 +285,20 @@ is 7.2 &plusmn; 2.1&deg; when the test is repeated on a CPU, and 10.6 &plusmn; 9
 43&deg; and 138&deg; in the three trainings. <sup>3</sup> One of the three policies fell during the speed test and is left
 out of this mean.</sub>
 
-<p align="center"><img src="docs/assets/compare_ablation.png" width="100%" alt="Heading error, speed error, falls and time at the torque limit of the five variants, their paths when they are told to walk straight ahead, and the fall rates of two variants"></p>
-
-<sub>The minus sign in the labels means "without". (a)-(d) One bar for each variant and one dot for each training. A
-robot that falls during a test counts as 100 % speed error. (e) Paths of all trainings when the robot is told to walk
-straight ahead. (f), (g) Percentage of robots that fall, for the two variants that fall most often.</sub>
-
-Without the robot and motor model, the motors are at their limit almost all the time, and the robot misses the commanded
-speed by 34 % instead of 14 %. Without the reward and command design, it can hardly be steered, and the motors are at
-their limit as well. If only the turn commands and headings are missing, the robot does not turn either, but it follows
-the forward speed slightly better than the full design.
-
-Without randomisation, the robot often falls after the strongest pushes. When nothing disturbs it, however, this variant
-follows the commands a little more closely, so the robustness costs some precision.
+- **Robot and motor model.** Without it, the motors are at their limit almost all the time, the robot needs three times the
+  energy, and it misses the commanded speed by 34 % instead of 14 %.
+- **Reward and command design.** Without it, the robot can hardly be steered, and its motors are at their limit as well.
+- **Turn commands.** Without them, the robot does not turn when it is told to. It follows the forward speed slightly better
+  than the full design.
+- **Randomisation.** Without it, many robots fall after the strongest pushes. When nothing disturbs the robot, this variant
+  follows the commands a little more closely, so the robustness costs some precision.
 
 ### Sim-to-sim transfer to MuJoCo
 
 A policy that is trained and tested in the same simulator may depend on peculiarities of this simulator. We therefore
-repeated the tests in [MuJoCo](https://mujoco.org) with all 15 policies (five variants with three trainings each),
-without training them again. This is called *sim-to-sim transfer*. The commands, the pushes, the motor model and the
-measurements use the same code in both cases, and only the physics is exchanged
+repeated the tests in [MuJoCo](https://mujoco.org) without training again. The commands, the pushes, the motor model and
+the measurements use the same code in both cases, and only the physics is exchanged
 ([`mujoco_robot.py`](src/ainexgym/mujoco_robot.py)).
-
-<p align="center"><img src="docs/assets/engines.png" width="100%" alt="Five diagrams with the results of 15 policies in Genesis against their results in MuJoCo; most dots lie close to the diagonal"></p>
-
-<sub>Each dot is one trained policy, with its result in Genesis on the horizontal axis and its result in MuJoCo on the
-vertical axis. On the dashed line, both simulators give the same result.</sub>
 
 | full design | Genesis | MuJoCo |
 |---|:---:|:---:|
@@ -347,14 +307,25 @@ vertical axis. On the dashed line, both simulators give the same result.</sub>
 | error of the forward speed | 13.5 &plusmn; 0.8 % | 13.4 &plusmn; 0.7 % |
 | turn rate reached | 76 &plusmn; 3 % | 76 &plusmn; 5 % |
 
-The policy with the full design walks equally well in both simulators, and the differences between the variants remain. In
-Genesis there are 44 comparisons in which all three trainings of one variant are better than all three trainings of
-another. In MuJoCo, 38 of them have the same outcome and none has the opposite one.
+The full design walks equally well in both simulators, and the differences between the variants remain. In Genesis there
+are 44 comparisons in which all three trainings of one variant are better than all three trainings of another. In MuJoCo,
+38 of them have the same outcome, and none has the opposite one.
 
-We also changed the physics in MuJoCo. With half the time step, another friction cone or softer contacts, the policy still
-never falls. If the sensor readings arrive one physics step (5 ms) earlier, it falls in 1 of 1200 walks. The policies that
-were trained without randomisation fall in 11 to 14 % of the walks, and in 36 % if the readings arrive earlier, so they
-have also adapted to the timing of the simulator in which they were trained.
+<details>
+<summary>All 15 policies in both simulators, and tests with changed physics</summary>
+<br>
+
+<p align="center"><img src="docs/assets/engines.png" width="100%" alt="Five diagrams with the results of 15 policies in Genesis against their results in MuJoCo; most dots lie close to the diagonal"></p>
+
+<sub>Each dot is one trained policy, with its result in Genesis on the horizontal axis and its result in MuJoCo on the
+vertical axis. On the dashed line, both simulators give the same result.</sub>
+
+We also changed the physics in MuJoCo. With half the time step, another friction cone or softer contacts, the full design
+still never falls. If the sensor readings arrive one physics step (5 ms) earlier, it falls in 1 of 1,200 walks. The
+policies that were trained without randomisation fall in 11 to 14 % of the walks, and in 36 % if the readings arrive
+earlier, so they have also adapted to the timing of the simulator in which they were trained.
+
+</details>
 
 ## Limitations
 
@@ -407,7 +378,7 @@ python scripts/compare.py --device cuda:0 --policy v1=v1:checkpoints/ainex_walk/
 python scripts/compare_mujoco.py --jobs 8            # the 15 policies in MuJoCo, on the CPU, about 10 min
 python scripts/compare_tables.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json    # the tables above
 python scripts/plot_compare.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json      # and the figures
-python scripts/overview_figure/draw.py               # the figure of the method, needs lualatex
+python scripts/paper_figures/draw.py                 # the two large figures above, needs lualatex
 python scripts/render_demos.py --variant v2 --checkpoint checkpoints/ainex_walk_v2/model.pt \
     --v1-checkpoint checkpoints/ainex_walk/model_1900.pt --out docs/demo/clips
 python scripts/render_hero.py --variant v2 --out docs/assets/hero.gif

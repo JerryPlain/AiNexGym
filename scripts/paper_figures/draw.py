@@ -1,0 +1,36 @@
+#!/usr/bin/env python
+"""Typeset the pipeline figure and the results figure of the README -> docs/assets/pipeline and results (PDF and PNG).
+
+    python scripts/paper_figures/draw.py
+
+This needs lualatex with TikZ, unicode-math and the STIX Two fonts (on CTAN: stix2-otf), and PyMuPDF.
+The pictures and the values, curves and paths in the ``*_numbers.tex`` files come from recorded runs of the trained policies
+and from ``docs/data``.
+"""
+
+from __future__ import annotations
+
+import subprocess
+import tempfile
+from pathlib import Path
+
+import pymupdf
+
+HERE = Path(__file__).resolve().parent
+ASSETS = HERE.parents[1] / "docs/assets"
+
+
+def draw(name: str) -> None:
+    with tempfile.TemporaryDirectory() as folder:
+        command = ["lualatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}"]
+        run = subprocess.run([*command, f"{name}.tex"], cwd=HERE, capture_output=True, text=True)
+        if run.returncode:
+            raise SystemExit(run.stdout[run.stdout.find("\n!") :][:1500])
+        pdf = (Path(folder) / f"{name}.pdf").read_bytes()
+    (ASSETS / f"{name}.pdf").write_bytes(pdf)
+    pymupdf.open(stream=pdf)[0].get_pixmap(dpi=330).save(ASSETS / f"{name}.png")
+
+
+if __name__ == "__main__":
+    draw("pipeline")
+    draw("results")

@@ -1,0 +1,145 @@
+% AiNexGym, the method: the control loop, the training worlds, the reward, PPO and the variants.
+\input{paper.tex}
+\input{look.tex}
+\newcommand{\cell}[3]{\definecolor{now}{RGB}{#1}\fill[now] (#2) rectangle ++(#3);}
+\input{pipeline_numbers.tex}
+\tikzset{grid/.style={draw=faint, line width=0.35pt}, full/.style={draw=blue, line width=1.1pt, line join=round}, part/.style={draw=red, line width=0.9pt, dash pattern=on 2pt off 1.2pt, line join=round}, head/.style={left word, font=\size\bfseries}}
+% a row of a range with the eight recorded worlds on it: y, name, low, dots, high
+\newcommand{\spread}[5]{\node[left word] at (0.35,#1) {#2}; \node[right word, small] at (2.88,#1) {#3}; \draw[line, line width=0.6pt] (3.0,#1+0.09) -- ++(1.15,0); \foreach \s in #4 \fill[ink] (3.0+1.15*\s,#1+0.09) circle[radius=0.42mm]; \node[left word, small] at (4.27,#1) {#5};}
+% one foot: y, name, when the clock wants it on the floor, when it was
+\newcommand{\foot}[4]{\node[tick, anchor=east] at (-0.04,#1+0.12) {#2}; \foreach \p/\q in #3 \filldraw[fill=soft!22, draw=soft, line width=0.35pt] (\p,#1) rectangle (\q,#1+0.26); \foreach \p/\q in #4 \fill[ink] (\p,#1+0.08) rectangle (\q,#1+0.18);}
+% one setting of the worlds: y, name, recorded values, the single value of the variant
+\newcommand{\single}[4]{\node[left word, small] at (-0.3,#1) {#2}; \draw[line, line width=0.6pt] (1.1,#1+0.08) -- ++(2.1,0); \foreach \s in #3 \fill[blue] (1.1+2.1*\s,#1+0.08) circle[radius=0.42mm]; \draw[red, line width=1pt] (1.1+2.1*#4,#1-0.05) -- ++(0,0.26);}
+\begin{document}
+\begin{paperfigure}
+\useasboundingbox (0,0) rectangle (17.8,19.55);
+\fill[cool, region] (0,14.05) rectangle (17.8,19.55);
+\fill[warm, region] (0,8.15) rectangle (8.75,13.9);
+\fill[mint, region] (8.9,8.15) rectangle (17.8,13.9);
+\fill[cool, region] (0,3.45) rectangle (17.8,8.0);
+\definecolor{plate}{HTML}{F6F7F9}\fill[plate, region] (0,0) rectangle (17.8,3.3);
+% ================================================================== (a) the control loop
+\node[title] at (0.25,19.13) {(a) The policy moves the legs 100 times per second};
+\trainedkey{16.1}{19.13}
+\foreach \k in {4,3,2,1,0} \filldraw[sheet] (0.35+0.1*\k,14.35+0.1*\k) rectangle ++(4.2,3.55);
+\node[left word] at (0.5,17.5) {observation $o_t$, 61 values};
+\foreach \y/\n/\c in {17.02/gait clock/\cellsClock,16.6/command $v^*$/\cellsCommand,16.18/torso/\cellsTorso,15.76/joint angles/\cellsAngles,15.34/joint speeds/\cellsSpeeds,14.92/vs.\ reference/\cellsOffset,14.5/last action/\cellsAction} {\node[left word] at (0.5,\y) {\n}; \begin{scope}[shift={(2.5,\y-0.02)}]\c\end{scope}}
+\node[left word] at (0.35,18.62) {command $v^*$}; \draw[wire] (1.2,18.53) -- (1.2,18.33);
+\draw[wire] (4.98,16.2) -- (5.95,16.2); \node[word] at (5.45,16.34) {$5\times61$}; \node[word, small] at (5.45,15.9) {last five};
+\net{6.0}{7.95}{16.2}{1.25}{0.7}{learn}{learnline} \node[word] at (6.95,16.3) {policy $\pi_\theta$}; \node[word, small] at (6.95,15.92) {512, 256, 128};
+\draw[wire] (8.0,16.2) -- (8.45,16.2);
+\node[left word] at (8.5,17.6) {action $a_t$};
+\node[word, small] at (8.68,17.18) {L}; \node[word, small] at (9.03,17.18) {R};
+\begin{scope}[shift={(8.53,16.8)}]\cellsLeft\end{scope}\begin{scope}[shift={(8.88,16.8)}]\cellsRight\end{scope}
+\foreach \k/\n in {0/hip yaw,1/hip roll,2/hip pitch,3/knee,4/ankle pitch,5/ankle roll} \node[left word, small] at (9.25,16.86-0.3*\k) {\n};
+\node[left word] at (8.5,14.8) {$q^*\!=q_0+0.25\,a_t$};
+\draw[wire] (10.72,16.2) -- (11.15,16.2);
+\filldraw[formula] (11.18,14.35) rectangle (14.35,17.9);
+\node[left word] at (11.3,17.5) {PD control, 200 Hz};
+\node[left word] at (11.3,17.03) {$\tau=k_p(q^*-q)-k_d\,\dot q$};
+\node[left word] at (11.3,16.6) {$|\tau|\le4$ N\,m};
+\begin{scope}[shift={(11.85,14.78)}, x=2.3cm, y=0.043cm]
+  \begin{scope}[shift={(0,-36)}] \draw[axis] (0,71) -- (0,36) -- (1.02,36); \foreach \v in {40,65} {\draw[axis] (0,\v) -- ++(-0.025,0); \node[tick, anchor=east] at (-0.04,\v) {\v$^\circ$};}
+  \draw[amber, line width=0.75pt, line join=round] plot coordinates {\kneeTarget}; \draw[ink, line width=0.9pt, line join=round] plot coordinates {\kneeAngle};
+  \node[tick, anchor=north east] at (1.02,34) {1 s}; \node[left word] at (0.5,64) {{\color{amber!85!black}$q^*$}, $q$}; \node[left word, small] at (0,28.5) {right knee}; \filldraw[fill=amber, draw=white, line width=0.5pt] (0.535,30.1) circle[radius=0.85mm]; \end{scope}
+\end{scope}
+\draw[wire] (14.38,16.2) -- (15.0,16.2); \node[word] at (14.69,16.34) {$\tau$};
+\begin{scope}[shift={(14.75,14.12)}, x=2.85cm, y=2.85cm] \still{0,0}{2.85cm}{walk} \joints
+  \foreach \j in {rhippitch,rankpitch,lhippitch,lknee,lankpitch} \filldraw[fill=white, draw=ink, line width=0.5pt] (\j) circle[radius=0.55mm];
+  \filldraw[fill=amber, draw=white, line width=0.5pt] (rknee) circle[radius=0.85mm]; \end{scope}
+\draw[wire] (16.35,18.2) -- (16.35,18.55) -- (3.4,18.55) -- (3.4,18.33); \draw[wire] (12.75,18.55) -- (12.75,17.93); \fill[wirec] (12.75,18.55) circle[radius=0.45mm]; \node[left word] at (12.83,18.1) {$q,\dot q$};
+\node[left word] at (5.6,18.66) {joint angles $q$ and speeds $\dot q$, tilt and rotation of the torso};
+% ================================================================== (b) the worlds
+\node[title] at (0.25,13.48) {(b) 4{,}096 robots train at once, no two alike};
+\draw[wire] (6.95,15.25) -- (6.95,13.92); \node[left word] at (7.05,14.4) {$\pi_\theta$};
+\begin{scope} \clip (0.3,10.95) rectangle (8.45,13.25); \node[anchor=south west, inner sep=0] at (0.3,10.5) {\includegraphics[width=8.15cm]{pictures/worlds.png}}; \end{scope}
+\draw[line, line width=0.5pt] (0.3,10.95) rectangle (8.45,13.25);
+\spread{10.45}{floor friction}{0.3}{\dotsFriction}{1.2}
+\spread{9.98}{torso mass}{$-0.2$}{\dotsMass}{$+0.3$ kg}
+\spread{9.51}{gains $k_p,k_d$}{80}{\dotsGains}{120 \%}
+\spread{9.04}{motor strength}{85}{\dotsStrength}{115 \%}
+\spread{8.57}{delay}{0}{\dotsDelay}{10 ms}
+\draw[line, line width=0.5pt] (5.45,8.45) -- (5.45,10.68);
+\node[left word] at (5.6,10.45) {new command every 3 s};
+\node[left word, small] at (5.6,10.03) {ahead $-0.1$ to 0.25 m/s}; \node[left word, small] at (5.6,9.68) {sideways $\pm0.05$ m/s}; \node[left word, small] at (5.6,9.33) {turn $\pm0.5$ rad/s};
+\draw[red, line width=1.1pt, -{Stealth[length=1.5mm]}] (5.62,9.0) -- (6.0,9.0); \node[left word] at (6.1,8.91) {push every 4 s};
+\node[left word] at (5.6,8.48) {noise on the sensors};
+% ================================================================== (c) the reward
+\node[title] at (9.15,13.48) {(c) Reward $r_t$, here for one second of walking};
+\begin{scope}[shift={(9.2,12.72)}, x=8.3cm]
+  \pgfmathsetmacro{\a}{\widthGait}\pgfmathsetmacro{\b}{\a+\widthCommand}\pgfmathsetmacro{\c}{\b+\widthPosture}
+  \filldraw[fill=green!45, draw=white, line width=0.8pt] (0,0) rectangle (\a,0.42); \filldraw[fill=green!30, draw=white, line width=0.8pt] (\a,0) rectangle (\b,0.42); \filldraw[fill=green!17, draw=white, line width=0.8pt] (\b,0) rectangle (\c,0.42); \filldraw[fill=soft!45, draw=white, line width=0.8pt] (\c,0) rectangle (1,0.42);
+  \node[word] at (0.5*\a,0.13) {gait \earnedGait}; \node[word] at (0.5*\a+0.5*\b,0.13) {command \earnedCommand}; \node[word] at (0.5*\b+0.5*\c,0.13) {posture \earnedPosture};
+  \node[right word, small] at (1,-0.3) {smooth motion \earnedSmooth};
+\end{scope}
+% gait
+\begin{scope}[shift={(9.75,10.55)}, x=2.45cm, y=0.047cm] \begin{scope}[shift={(0,-36)}]
+  \draw[axis] (0,71) -- (0,36) -- (1.02,36); \foreach \v in {40,65} {\draw[axis] (0,\v) -- ++(-0.025,0); \node[tick, anchor=east] at (-0.04,\v) {\v$^\circ$};}
+  \draw[soft, line width=0.9pt, dash pattern=on 1.6pt off 1.2pt, line join=round] plot coordinates {\kneeReference}; \draw[ink, line width=0.9pt, line join=round] plot coordinates {\kneeAngle}; \node[left word] at (0.02,70.5) {right knee};
+  \node[left word, text=soft] at (0.5,64) {reference}; \end{scope}\end{scope}
+\begin{scope}[shift={(9.75,9.55)}, x=2.45cm]
+  \foot{0.4}{L}{\clockLeft}{\touchLeft} \foot{0}{R}{\clockRight}{\touchRight}
+  \node[left word] at (-0.12,-0.45) {feet on the floor when the}; \node[left word] at (-0.12,-0.83) {clock (grey) says so};
+\end{scope}
+% command
+\begin{scope}[shift={(12.95,10.55)}, x=8.9cm, y=1.45cm]
+  \draw[axis] (0,1.08) -- (0,0) -- (0.235,0); \foreach \v in {0,1} {\draw[axis] (0,\v) -- ++(-0.006,0); \node[tick, anchor=east] at (-0.01,\v) {\v};} \foreach \v in {0,0.1,0.2} {\draw[axis] (\v,0) -- ++(0,-0.04); \node[tick, anchor=base] at (\v,-0.24) {\v};}
+  \begin{scope} \clip (0,-0.05) rectangle (0.235,1.05); \draw[ink, line width=0.7pt] plot coordinates {\kernelWide}; \end{scope} \foreach \x/\y in \speedDots \fill[green] (\x,\y) circle[radius=0.42mm];
+\end{scope}
+\node[word] at (13.95,9.75) {$\lVert v^*-v\rVert$ in m/s}; \node[left word] at (12.75,9.15) {$e^{-\lVert v^*-v\rVert^2/\sigma^2}$,}; \node[left word] at (12.75,8.72) {$\sigma=0.1$ m/s};
+% posture
+\begin{scope}[shift={(15.75,10.55)}, x=0.335cm, y=1.45cm] \begin{scope}[shift={(-19.5,0)}]
+  \draw[axis] (19.5,1.08) -- (19.5,0) -- (24.6,0); \foreach \v in {20,22,24} {\draw[axis] (\v,0) -- ++(0,-0.04); \node[tick, anchor=base] at (\v,-0.24) {\v};} \foreach \v in {0,1} \draw[axis] (19.5,\v) -- ++(-0.18,0);
+  \begin{scope} \clip (19.5,-0.05) rectangle (24.6,1.05); \draw[ink, line width=0.7pt] plot coordinates {\kernelHeight}; \end{scope} \foreach \x/\y in \heightDots \fill[green] (\x,\y) circle[radius=0.42mm]; \end{scope}\end{scope}
+\node[word] at (16.55,9.75) {torso height (cm)}; \node[left word] at (15.45,9.15) {and torso upright,}; \node[left word] at (15.45,8.72) {hips straight};
+\draw[wire] (8.45,12.1) -- (9.15,12.1); \draw[wire] (17.1,8.5) -- (17.1,7.13); \node[left word] at (17.2,7.52) {$r_t$};
+% ================================================================== (d) PPO
+\node[title] at (0.25,7.58) {(d) PPO updates policy and critic after every 48 steps, 3{,}000 rounds};
+\node[left word] at (0.3,7.0) {$s_t$, without noise,}; \node[left word] at (0.3,6.63) {plus true speed,}; \node[left word] at (0.3,6.26) {friction, mass,}; \node[left word] at (0.3,5.89) {gains, delay, push};
+\draw[wire] (2.65,6.5) -- (3.25,6.5); \node[word] at (2.9,6.62) {};
+\draw[learnline, line width=0.5pt, dash pattern=on 1.6pt off 1.3pt, rounded corners=0.6mm] (3.08,4.0) rectangle (5.0,7.3);
+\net{3.28}{4.8}{6.5}{0.66}{0.36}{learn}{learnline} \node[word] at (4.02,6.57) {critic}; \node[word] at (4.02,6.18) {$V_\varphi$};
+\node[left word] at (0.3,5.05) {$o_t$, with the noise}; \node[left word] at (0.3,4.68) {of the sensors};
+\draw[wire] (2.65,4.85) -- (3.25,4.85); \net{3.28}{4.8}{4.85}{0.66}{0.36}{learn}{learnline} \node[word] at (4.02,4.92) {policy}; \node[word] at (4.02,4.53) {$\pi_\theta$};
+\draw[wire] (4.85,4.85) -- (5.45,4.85); \node[left word] at (5.55,4.95) {$a_t\sim$}; \node[left word] at (5.55,4.52) {$\mathcal N(\mu_\theta,\sigma_\theta^2)$}; \draw[wire] (7.15,4.85) -- (7.95,4.85);
+\node[left word] at (5.3,6.97) {reward $V$ still}; \node[left word] at (5.3,6.6) {to come};
+\begin{scope}[shift={(8.0,4.35)}, x=0.9cm, y=0.95cm] \begin{scope}[shift={(0,-2)}]
+  \draw[axis] (0,4.75) -- (0,2) -- (3.65,2); \foreach \v in {2,3} {\draw[axis] (0,\v) -- ++(-0.07,0); \node[tick, anchor=east] at (-0.1,\v) {\v};} \foreach \v in {0,1,2,3} {\draw[axis] (\v,2) -- ++(0,-0.06); \node[tick, anchor=base] at (\v,1.66) {\v\ifnum\v=3 \,s\fi};}
+  \tries \draw[blue, line width=1pt, line join=round] plot coordinates {\tryBest}; \draw[blue, line width=1pt, line join=round] plot coordinates {\tryGood}; \draw[red, line width=1pt, line join=round] plot coordinates {\tryFall};
+  \draw[ink, line width=0.9pt, dash pattern=on 2.4pt off 1.4pt] (0,\expected) -- (3.65,\expected);
+  \coordinate (start) at (-0.07,\expected); \coordinate (best) at (3.58,\lastBest); \coordinate (good) at (3.58,\lastGood); \coordinate (fall) at (3.58,\lastFall); \end{scope}\end{scope}
+\draw[wire] (4.85,6.5 |- start) -- (start);
+\node[left word] at (8.1,7.05) {$R$ of 36 tries after the same push};
+\begin{scope}[shift={(11.5,0)}]
+  \node[anchor=south west] at (0.3,5.75) {\includegraphics[height=1.1cm]{pictures/try5.png}}; \node[left word, text=blue] at (1.15,6.25) {$+0.50$};
+  \node[anchor=south west] at (0.3,4.75) {\includegraphics[height=1.0cm]{pictures/try7.png}}; \node[left word, text=blue] at (1.15,5.2) {$+0.14$};
+  \node[anchor=south west] at (0.05,3.95) {\includegraphics[width=1.0cm]{pictures/try3.png}}; \node[left word, text=red] at (1.15,4.2) {$-1.46$};
+  \node[left word] at (1.15,6.72) {$R-V$};
+\end{scope}
+\draw[leader] (best) -- (11.83,6.5); \draw[leader] (good) -- (11.83,5.45); \draw[leader] (fall) -- (11.6,4.45);
+\draw[wire] (13.55,5.5) -- (13.95,5.5);
+\filldraw[formula] (13.98,4.15) rectangle (17.55,7.1);
+\node[left word] at (14.1,6.62) {$\tight A_t=\sum_{l}(\gamma\lambda)^l\,\delta_{t+l}$};
+\node[left word] at (14.1,6.12) {$\tight\delta_t=r_t+\gamma V(s_{t+1})-V(s_t)$};
+\node[left word] at (14.1,5.45) {$\tight\max_\theta\,\min\bigl(\rho_tA_t,$}; \node[left word] at (14.75,5.03) {$\tight\mathrm{clip}(\rho_t,0.8,1.2)A_t\bigr)$};
+\node[left word] at (14.1,4.45) {$\tight\min_\varphi\,(V_\varphi(s_t)-R_t)^2$};
+\draw[wire, learnline] (15.8,4.12) -- (15.8,3.7) -- (4.04,3.7) -- (4.04,3.96); \node[word, text=learnline!85!black, fill=cool, inner sep=1.5pt] at (6.6,3.62) {new weights $\theta,\varphi$};
+% ================================================================== (e) the variants
+\node[title] at (0.25,2.88) {(e) Variants for comparison, each without one part};
+\draw[full] (11.2,2.97) -- ++(0.55,0); \node[left word] at (11.85,2.88) {full design}; \draw[part] (13.9,2.97) -- ++(0.55,0); \node[left word] at (14.55,2.88) {variant};
+\begin{scope}[shift={(0.95,0.84)}] \node[head] at (-0.6,1.63) {robot and motors};
+  \begin{scope}[x=0.205cm, y=0.19cm] \draw[axis] (0,7) -- (0,0) -- (12.3,0); \foreach \v in {4,6} {\draw[axis] (0,\v) -- ++(-0.25,0); \node[tick, anchor=east] at (-0.35,\v) {\v};} \foreach \v/\l in {1.15/1.1$^\circ$,7.64/7.6$^\circ$} {\draw[axis] (\v,0) -- ++(0,-0.3); \node[tick, anchor=base] at (\v,-1.75) {\l};}
+  \draw[full] (0,0) -- (7.64,4) -- (12,4); \draw[part] (0,0) -- (1.15,6) -- (12,6); \end{scope}
+  \node[left word, small] at (-0.6,-0.64) {torque (N\,m) over angle error}; \end{scope}
+\begin{scope}[shift={(5.35,0.84)}] \node[head] at (-0.45,1.63) {reward and commands};
+  \begin{scope}[x=10.5cm, y=1.25cm] \draw[axis] (0,1.05) -- (0,0) -- (0.24,0); \foreach \v in {0,1} {\draw[axis] (0,\v) -- ++(-0.005,0); \node[tick, anchor=east] at (-0.008,\v) {\v};} \foreach \v in {0.1,0.2} {\draw[axis] (\v,0) -- ++(0,-0.045); \node[tick, anchor=base] at (\v,-0.265) {\v};}
+  \begin{scope}\clip (-0.01,-0.02) rectangle (0.24,1.05); \draw[full] plot coordinates {\kernelWide}; \draw[part] plot coordinates {\kernelNarrow};\end{scope} \end{scope}
+  \node[left word, small] at (-0.45,-0.64) {reward over speed error (m/s)}; \end{scope}
+\begin{scope}[shift={(9.8,0.84)}] \node[head] at (-0.45,1.63) {turn commands};
+  \begin{scope}[shift={(1.1,0)}, x=3.1cm, y=3.1cm] \arcs \end{scope}
+  \node[left word, small] at (-0.45,-0.64) {3 s at 0.15 m/s, from above}; \end{scope}
+\begin{scope}[shift={(13.9,0.84)}] \node[head] at (-0.3,1.63) {randomisation};
+  \single{1.2}{friction}{\dotsFriction}{0.778} \single{0.8}{torso mass}{\dotsMass}{0.4} \single{0.4}{gains}{\dotsGains}{0.5} \single{0}{strength}{\dotsStrength}{0.5}
+  \node[left word, small] at (-0.3,-0.64) {one world, no pushes, no noise}; \end{scope}
+\end{paperfigure}
+\end{document}
