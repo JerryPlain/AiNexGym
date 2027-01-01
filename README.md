@@ -66,7 +66,30 @@ study*.
 
 ## Method
 
-The method is explained with one example, a robot that is told to walk straight ahead at 0.15 m/s.
+The figure shows how the policy controls the robot and how it is trained. Below are one robot at four stages of its
+training, two of the design choices, and the results in a second simulator.
+
+<p align="center"><img src="docs/assets/overview.png" width="100%" alt="a: the control loop. The policy reads five observations with 61 values each and chooses 12 target angles, and a PD controller turns them into torques. b: the training with 4096 different robots, the parts of the reward, and PPO with a critic. c: the same robot after 0, 100, 400 and 3000 iterations. It falls with the untrained network and later walks 0.27, 0.42 and 0.50 m in 4 seconds. d: of 240 pushed robots, none falls with the full design and 101 fall without randomisation. e: paths of robots that are told to turn left, go ahead and turn right. f: results in Genesis and in MuJoCo."></p>
+
+<sub>(a) A hundred times per second, the policy &pi;<sub>&theta;</sub> reads the last five observations. Each of them
+has 61 values (blue is positive, orange is negative), among them how far the joints are from a reference gait and what
+the policy chose last. It answers with a target angle <i>q</i><sup>*</sup> for each of the 12 leg joints, and a PD
+controller turns the target angles into motor torques <i>&tau;</i>. The curves show the right knee during one second.
+(b) For the training, 4,096 robots walk with the same policy in simulation. Each has its own floor, mass and motors (the
+dots are eight of them), and from time to time a robot is pushed (red arrows). The reward <i>r<sub>t</sub></i> adds up
+points for a regular gait, for following the command, and for an upright and smooth movement. The critic <i>V</i>
+predicts how much reward is still to come. In the three tries, the robot starts in the same state and gets the same
+push, but its actions are changed a little at random. <i>R</i> &minus; <i>V</i> says how much better or worse a try
+turned out than predicted. PPO averages such differences over shorter and longer periods (<i>A<sub>t</sub></i>) and
+changes the weights <i>&theta;</i> so that actions with <i>A<sub>t</sub></i> &gt; 0 become more likely. Here
+<i>&rho;<sub>t</sub></i> is the probability of an action under the new policy, divided by the one under the old policy.
+(c) The robot is told to walk at 0.15 m/s and receives the same push at every stage of one training. (d) Each robot is
+pushed with 0.4 m/s. The three blocks are three trainings, and the five columns of a block are five floors, from
+slippery to rough. The red robots fell. (e) Paths during 8 s at 0.1 m/s, seen from above. A policy that was trained
+without turn commands walks almost straight ahead, whatever it is told. (f) Mean of three trainings. The walks are on
+five different floors and with pushes of up to 0.4 m/s. MuJoCo was never used in the training.</sub>
+
+The following sections explain the method with one example, a robot that is told to walk straight ahead at 0.15 m/s.
 
 ### Policy and PD controller
 
@@ -384,6 +407,7 @@ python scripts/compare.py --device cuda:0 --policy v1=v1:checkpoints/ainex_walk/
 python scripts/compare_mujoco.py --jobs 8            # the 15 policies in MuJoCo, on the CPU, about 10 min
 python scripts/compare_tables.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json    # the tables above
 python scripts/plot_compare.py docs/data/compare.json --mujoco docs/data/compare_mujoco.json      # and the figures
+python scripts/overview_figure/draw.py               # the figure of the method, needs lualatex
 python scripts/render_demos.py --variant v2 --checkpoint checkpoints/ainex_walk_v2/model.pt \
     --v1-checkpoint checkpoints/ainex_walk/model_1900.pt --out docs/demo/clips
 python scripts/render_hero.py --variant v2 --out docs/assets/hero.gif
@@ -391,7 +415,7 @@ python scripts/export_web_demo.py --check            # the interactive page: rob
 python scripts/render_trailer.py --device cuda:0 --out docs/assets/trailer     # GPU: shadows
 ```
 
-Every figure is available as PDF (vector) and PNG, typeset in Computer Modern for LaTeX papers. In the code the policy is
+Every figure is available as PDF (vector) and PNG for LaTeX papers. In the code the policy is
 called `v2`, and `v1` is an earlier version that serves as a baseline in the [design notes](docs/design-notes.md).
 </details>
 

@@ -1,0 +1,115 @@
+% How the AiNex robot learns to walk, and what two of the design choices are good for. Typeset with draw.py.
+\input{paper.tex}
+\input{numbers.tex}
+% A range with the values of eight robots. #1 height, #2 name, #3 lowest, #4 highest, #5 the values from 0 to 1
+\newcommand{\range}[5]{\node[left word] at (0.16,#1) {#2}; \node[tick, anchor=base east] at (2.75,#1) {#3}; \node[tick, anchor=base west] at (5.25,#1) {#4};
+  \draw[line, line width=0.5pt] (2.95,#1+0.085) -- (5.05,#1+0.085); \foreach \v in #5 \fill[ink] ({2.95+2.1*\v},#1+0.085) circle[radius=0.4mm];}
+% One layer of the network. #1 x, #2 half its height, #3 x of the next layer, #4 half the height of the next one, #5 its size
+\newcommand{\layer}[5]{\fill[blue!10] (#1,13.55-#2) -- (#3,13.55-#4) -- (#3,13.55+#4) -- (#1,13.55+#2) -- cycle;
+  \draw[fill=blue!35, draw=blue, line width=0.5pt] (#1-0.07,13.55-#2) rectangle (#1+0.07,13.55+#2); \node[tick, anchor=base] at (#1,12.2) {#5};}
+\begin{document}
+\begin{paperfigure}
+\useasboundingbox (-0.02,-0.32) rectangle (17.8,16.6);
+% ------------------------------------------------------------------ (a) one step of the control loop
+\node[panel] at (0,16.35) {\panel{a}Control loop, with recorded values};
+\foreach \k in {4,3,2,1} \draw[block, draw=soft, line width=0.35pt] (0.08*\k,12+0.08*\k) rectangle (3.75+0.08*\k,14.85+0.08*\k);
+\draw[block] (0,12) rectangle (3.75,14.85);
+\node[left word] at (0.14,14.52) {Observation $o_t$, 61 values};
+\foreach \what/\row [count=\k from 0] in {{clock, stance}/\cellsClock, command/\cellsCommand, torso/\cellsTorso, joint angles/\cellsAngles, joint speeds/\cellsSpeeds, {vs.\ reference}/\cellsOffset, last action/\cellsAction} {
+  \node[left word] at (0.14,14.07-0.318*\k) {\what}; \begin{scope}[shift={(1.69,14.05-0.318*\k)}] \row \end{scope}}
+\node[left word, soft] at (0.14,11.66) {the last five readings};
+\draw[wire] (4.07,13.55) -- (4.7,13.55); \node[word, soft] at (4.36,13.65) {305};
+\draw[block] (4.7,12) rectangle (8.3,15.1);
+\node[left word] at (4.84,14.77) {Policy $\pi_\theta$, 100 Hz};
+\layer{5.2}{0.98}{6.05}{0.72}{512} \layer{6.05}{0.72}{6.9}{0.48}{256} \layer{6.9}{0.48}{7.75}{0.2}{128}
+\draw[fill=blue!35, draw=blue, line width=0.5pt] (7.68,13.35) rectangle (7.82,13.75); \node[tick, anchor=base] at (7.75,12.2) {12};
+\draw[wire] (8.3,13.55) -- (8.85,13.55);
+\begin{scope}[shift={(8.95,14.35)}] \cellsNext \end{scope}
+\node[word] at (9.03,14.65) {$q^*$};
+\draw[wire] (9.21,13.55) -- (9.8,13.55);
+\draw[block] (9.8,12) rectangle (14,15.1);
+\node[left word] at (9.94,14.77) {PD control, 200 Hz};
+\node[left word] at (9.94,14.27) {$\tau=k_p(q^*\!-q)-k_d\,\dot q,\ \ |\tau|\le 4$ N\,m};
+\begin{scope}[shift={(10.6,12.35)}, x=3.2cm, y=0.041cm] \begin{scope}[shift={(0,-36)}]
+  \draw[axis] (0,72) -- (0,36) -- (1,36);
+  \foreach \angle in {40,65} {\draw[axis] (0,\angle) -- +(-0.6mm,0); \node[tick, anchor=east] at ($(0,\angle)+(-1mm,0)$) {\angle°};}
+  \draw[amber, curve] \kneeTarget; \draw[ink, curve, line width=0.8pt] \kneeAngle;
+  \end{scope}\end{scope}
+\spot{10.95,13.8}{amber} \node[left word] at (11.12,13.72) {knee: \textcolor{amber!85!black}{$q^*$} and $q$}; \node[tick, anchor=north east] at (13.8,12.3) {1 s};
+\node[anchor=south west] at (15.1,11.75) {\includegraphics[height=3.55cm]{pictures/walk.png}};
+\spot{16.41,12.96}{amber}
+\draw[wire] (14,13.05) -- (15.35,13.05); \node[word] at (14.65,13.15) {$\tau$};
+\draw[wire] (16.35,15.3) -- (16.35,15.75) -- (2.9,15.75) -- (2.9,15.17); \node[word] at (7.6,15.85) {joint angles $q$ and speeds $\dot q$, lean and turning of the torso};
+\draw[wire] (13,15.75) -- (13,15.1); \fill (13,15.75) circle[radius=0.35mm]; \node[left word] at (13.12,15.35) {$q,\dot q$};
+\draw[wire] (0.9,15.75) -- (0.9,15.17); \node[left word] at (1.02,15.4) {command};
+% ------------------------------------------------------------------ (b) the training
+\node[panel] at (0,11.1) {\panel{b}Training};
+\draw[block] (0,7.35) rectangle (6.3,10.75);
+\node[left word] at (0.16,10.42) {4,096 robots, no two of them alike};
+\begin{scope} \clip (0.02,8.7) rectangle (6.28,10.25); \node[anchor=north west] at (0.02,10.3) {\includegraphics[width=6.26cm]{pictures/worlds.png}}; \end{scope}
+\range{8.4}{floor friction}{0.3}{1.2}{\dotsFriction} \range{8.09}{torso mass}{$-0.2$}{$+0.3$ kg}{\dotsMass}
+\range{7.78}{gains $k_p,k_d$}{80\,\%}{120\,\%}{\dotsGains} \range{7.47}{motor strength}{85\,\%}{115\,\%}{\dotsStrength}
+\draw[wire] (1.2,7.35) -- (1.2,6.75); \node[left word] at (1.35,6.98) {reward $r_t$, state $s_t$};
+\draw[block] (0,3.75) rectangle (6.3,6.75);
+\node[left word] at (0.16,6.42) {PPO with a critic $V$};
+\node[left word, soft] at (0.16,5.98) {reward of one second};
+\foreach \k/\what/\share in {0/gait/3.30, 1/command/2.83, 2/posture/1.56, 3/smoothness/0.18} {
+  \node[left word] at (0.16,5.62-0.3*\k) {\what}; \draw[line, line width=0.5pt] (1.62,5.705-0.3*\k) -- ++(0.1*\share,0) coordinate (e); \fill[blue] (e) circle[radius=0.5mm];
+  \node[right word, soft] at (2.5,5.62-0.3*\k) {\share};}
+\node[right word, soft] at (6.14,5.98) {the same push, three tries};
+\foreach \x/\robot/\wide/\gain/\shade in {3.95/5/0.67/{+0.50}/blue, 4.83/7/0.7/{+0.14}/blue, 5.72/3/0.84/{-1.46}/red} {
+  \node[anchor=south] at (\x,4.96) {\includegraphics[width=\wide cm]{pictures/try\robot.png}}; \node[word, \shade] at (\x,4.72) {$\gain$};}
+\node[right word] at (3.45,4.72) {$R-V$};
+\node[left word] at (0.16,4.28) {$A_t=\sum\nolimits_l(\gamma\lambda)^l\big(r_{t+l}+\gamma V(s_{t+l+1})-V(s_{t+l})\big)$};
+\node[left word] at (0.16,3.9) {$\max_\theta\ \mathbb{E}\big[\min\big(\rho_tA_t,\ \mathrm{clip}(\rho_t,0.8,1.2)\,A_t\big)\big]$};
+\draw[wire] (5.3,12) -- (5.3,10.75); \node[left word] at (5.42,11.3) {$\pi_\theta$};
+\draw[wire] (6.3,5.2) -- (6.7,5.2) -- (6.7,12); \node[left word] at (6.82,11.52) {$\theta$, 3,000 updates};
+% ------------------------------------------------------------------ (c) the same robot in the course of the training
+\node[panel] at (7.3,11.1) {\panel{c}The same robot at four stages of its training, 4 s after the start};
+\begin{scope}[shift={(7.4,3.35)}, x=10.4cm, y=10.4cm]
+  \fill[plate] \floorPlate; \draw[line, line width=0.3pt] \floorPlate; \draw[line, line width=0.3pt] \lanes;
+  \draw[ink, line width=0.6pt] \startLine; \draw[ink, line width=0.5pt, dash pattern=on 1.6pt off 1.2pt] \goalLine;
+  \foreach \w in {\wayZero,\wayOne,\wayTwo,\wayThree} \draw[blue, curve] \w;
+  \foreach \w in {\pushZero,\pushOne,\pushTwo,\pushThree} \draw[red, line width=1.1pt, -{Stealth[length=1.9mm, width=1.6mm]}] \w;
+  \node[anchor=south west] at (0,0) {\includegraphics[width=10.4cm]{pictures/learn.png}};
+  \path \headZero coordinate (h0); \path \headOne coordinate (h1); \path \headTwo coordinate (h2); \path \headThree coordinate (h3);
+\end{scope}
+\foreach \h/\n/\far/\up in {h1/100/0.27/0.36, h2/400/0.42/0, h3/{3,000}/0.50/0} {\node[word] at ($(\h)+(0,0.32+\up)$) {\n\ iterations}; \node[word, blue] at ($(\h)+(0,-0.04+\up)$) {\far\ m};}
+\node[word] at ($(h0)+(-0.25,-0.98)$) {0 iterations}; \node[word, red] at ($(h0)+(-0.25,-1.34)$) {fallen after 3.1 s};
+\begin{scope}[shift={(7.5,10.4)}]% what the lines mean
+  \draw[blue, curve] (0,0.08) -- (0.45,0.08); \node[left word] at (0.65,0) {path of the torso};
+  \draw[red, line width=1.1pt, -{Stealth[length=1.9mm, width=1.6mm]}] (0,-0.37) -- (0.45,-0.37); \node[left word] at (0.65,-0.45) {the same push, 0.23 m/s after 2.1 s};
+  \draw[ink, line width=0.6pt] (0,-0.76) -- (0.45,-0.76); \draw[ink, line width=0.5pt, dash pattern=on 1.6pt off 1.2pt] (0,-0.9) -- (0.45,-0.9);
+  \node[left word] at (0.65,-0.9) {start and commanded distance, 0.60 m};
+\end{scope}
+% ------------------------------------------------------------------ (d) every pushed robot is one dot
+\node[panel] at (0,2.95) {\panel{d}240 pushed robots, every dot is one robot};
+\foreach \x/\y in \fullUp \fill[blue] (0.06+\x,\y-0.25) circle[radius=0.5mm];
+\foreach \x/\y in \calmUp \fill[blue] (3.16+\x,\y-0.25) circle[radius=0.5mm];
+\foreach \x/\y in \calmDown \fill[red] (3.16+\x,\y-0.25) circle[radius=0.5mm];
+\node[left word] at (0,2.35) {full design: \textcolor{blue}{0 fell}}; \node[left word] at (3.1,2.35) {no randomisation: \textcolor{red}{101 fell}};
+% ------------------------------------------------------------------ (e) the paths of three robots, seen from above
+\node[panel] at (6.75,2.95) {\panel{e}Told to turn left, go ahead, turn right};
+\newcommand{\robotabove}{\draw[fill=black!12, line width=0.4pt] (-0.15,-0.2) rectangle (-0.04,0) (0.04,-0.14) rectangle (0.15,0.06);}
+\tikzset{way/.style={curve, ->, >={Stealth[length=1.9mm, width=1.6mm]}}}
+\begin{scope}[shift={(8.3,0.05)}]
+  \begin{scope}[x=2.6cm, y=2.6cm]
+    \draw[dotted help] (0,0) arc[start angle=0, end angle=183, radius=0.25] (0,0) arc[start angle=180, end angle=-3, radius=0.25];
+    \draw[way, blue] \fullLeft; \draw[way, blue] \fullAhead; \draw[way, blue] \fullRight;
+  \end{scope} \robotabove
+  \node[word] at (-1.2,0.88) {left}; \node[left word] at (0.14,1.72) {ahead}; \node[word] at (1.24,0.88) {right};
+  \node[tick, anchor=base west] at (1.36,-0.06) {commanded};
+\end{scope}
+\node[word] at (8.3,2.35) {\textcolor{blue}{full design}}; \node[word] at (11.75,2.35) {\textcolor{red}{no turn commands}};
+\begin{scope}[shift={(11.75,0.05)}]
+  \begin{scope}[x=2.6cm, y=2.6cm] \draw[way, red] \straightLeft; \draw[way, red] \straightAhead; \draw[way, red] \straightRight; \end{scope} \robotabove
+  \node[left word] at (0.14,1.5) {left,}; \node[left word] at (0.14,1.15) {ahead,}; \node[left word] at (0.14,0.8) {right};
+\end{scope}
+% ------------------------------------------------------------------ (f) the second simulator
+\node[panel] at (13.3,2.95) {\panel{f}The same policy, two simulators};
+\node[right word] at (16.55,2.35) {Genesis}; \node[right word] at (17.8,2.35) {MuJoCo};
+\draw[ink, line width=0.7pt] (13.3,2.68) -- (17.8,2.68) (13.3,-0.2) -- (17.8,-0.2); \draw[ink, line width=0.4pt] (13.3,2.17) -- (17.8,2.17);
+\foreach \y/\what/\one/\two in {1.7/{falls in 1,200 walks}/0/0, 1.17/{turn rate reached}/76\,\%/76\,\%, 0.64/{error of the speed}/13.5\,\%/13.4\,\%, 0.11/{error of the heading}/{2.1°}/{2.4°}} {
+  \node[left word] at (13.3,\y) {\what}; \node[right word] at (16.55,\y) {\one}; \node[right word] at (17.8,\y) {\two};}
+\end{paperfigure}
+\end{document}

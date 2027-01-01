@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-viz = ["matplotlib>=3.7", "imageio[ffmpeg]>=2.31", "pillow>=10", "tensorboard"]
+viz = ["matplotlib>=3.7", "imageio[ffmpeg]>=2.31", "pillow>=10", "pymupdf>=1.24", "tensorboard"]
 dev = ["pytest>=7.4", "ruff>=0.4"]
 
 [project.urls]
